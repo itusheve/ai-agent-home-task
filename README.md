@@ -203,7 +203,7 @@ please try again".
 
 | Decision                                                 | Why                                                                                                  | Trade-off                                                                      |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **pg-boss on Postgres**, not Redis/BullMQ                | No extra broker. Jobs can be written in the same transaction as the run row                          | Throughput ceiling far above this app's needs (see `docs/production-notes.md`) |
+| **pg-boss on Postgres**, not Redis/BullMQ                | No extra broker. Jobs can be written in the same transaction as the run row                          | Throughput ceiling of thousands of jobs per minute, far above this app's needs |
 | **Run table as source of truth**, queue as delivery      | Correctness never depends on queue internals. A reaper can repair lost jobs                          | A little more code than trusting the queue alone                               |
 | **Polling** for live updates                             | Stateless, works across instances and ports, nothing to keep in sync                                 | Up to ~1.5 s latency and no token streaming                                    |
 | **Better Auth**                                          | Mature auth, hashing and sessions. No custom crypto                                                  | Mounted via a small Fastify adapter (no official plugin)                       |
@@ -218,7 +218,6 @@ apps/server   Fastify API, worker and reaper (APP_ROLE), Drizzle schema and migr
 apps/web      React SPA
 packages/shared  zod schemas, enums and error codes shared by server and client
 k8s/          Kustomize manifests (kind) · Dockerfile · .github/workflows/ci.yml
-docs/         production checklist and production notes
 ```
 
 ---
