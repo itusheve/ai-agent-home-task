@@ -5,6 +5,7 @@ import {
   sendMessageBodySchema,
   submittedMessageResponseSchema,
 } from '@app/shared';
+import type { RateLimitOptions } from '@fastify/rate-limit';
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -22,10 +23,16 @@ const toSubmittedDto = ({ conversation, message, run }: Submitted) => ({
   run: toRunDto(run),
 });
 
+interface ConversationRouteDeps {
+  service: ConversationsService;
+  requireUser: preHandlerAsyncHookHandler;
+  /** Applied to the routes that create agent work. */
+  writeRateLimit: RateLimitOptions;
+}
+
 export function registerConversationRoutes(
   app: FastifyInstance,
-  service: ConversationsService,
-  requireUser: preHandlerAsyncHookHandler,
+  { service, requireUser, writeRateLimit }: ConversationRouteDeps,
 ) {
   void app.register((scope, _options, done) => {
     scope.addHook('preHandler', requireUser);
@@ -42,6 +49,7 @@ export function registerConversationRoutes(
     routes.post(
       '/api/conversations',
       {
+        config: { rateLimit: writeRateLimit },
         schema: {
           headers: idempotencyHeaders,
           body: sendMessageBodySchema,
@@ -81,6 +89,7 @@ export function registerConversationRoutes(
     routes.post(
       '/api/conversations/:id/messages',
       {
+        config: { rateLimit: writeRateLimit },
         schema: {
           params: conversationParams,
           headers: idempotencyHeaders,

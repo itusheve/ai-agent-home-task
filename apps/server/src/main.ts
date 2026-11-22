@@ -15,11 +15,28 @@ const LEASE_SLACK_MS = 30_000;
 // A due run normally starts within one polling interval; after a minute its job is presumed lost.
 const OVERDUE_GRACE_MS = 60_000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+// After readiness flips to failing, keep serving briefly so load balancers stop routing here.
+const DRAIN_DELAY_MS = 2_000;
 
 const env = loadEnv();
 const log = createLogger(env.LOG_LEVEL);
 const runsApi = env.APP_ROLE === 'api' || env.APP_ROLE === 'all';
 const runsWorker = env.APP_ROLE === 'worker' || env.APP_ROLE === 'all';
+
+// Effective non-secret config, for debuggability. Keys and secrets are never logged.
+log.info(
+  {
+    nodeEnv: env.NODE_ENV,
+    role: env.APP_ROLE,
+    port: runsApi ? env.PORT : undefined,
+    appUrl: env.APP_URL,
+    model: runsWorker ? env.GEMINI_MODEL : undefined,
+    maxSteps: env.AGENT_MAX_STEPS,
+    agentTimeoutMs: env.AGENT_TIMEOUT_MS,
+    dbPoolMax: env.DB_POOL_MAX,
+  },
+  'Starting',
+);
 
 // Fail fast, with a readable message, on missing provider keys before opening any connections.
 function providersOrExit() {
@@ -31,7 +48,7 @@ function providersOrExit() {
   }
 }
 const providers = runsWorker ? providersOrExit() : undefined;
-const database = createDatabase(env.DATABASE_URL);
+const database = createDatabase(env.DATABASE_URL, { maxConnections: env.DB_POOL_MAX });
 const queue = await startQueue({
   connectionString: env.DATABASE_URL,
   agentTimeoutMs: env.AGENT_TIMEOUT_MS,
@@ -49,19 +66,23 @@ if (providers) {
     log,
     pollingIntervalSeconds: WORKER_POLLING_INTERVAL_SECONDS,
   });
-  log.info({ model: env.GEMINI_MODEL }, 'Worker started');
+  log.info('Worker started');
 }
 
-const app = runsApi ? await buildApp({ env, database, queue, log }) : undefined;
+const readiness = { draining: false };
+const app = runsApi ? await buildApp({ env, database, queue, log, readiness }) : undefined;
 if (app) await app.listen({ port: env.PORT, host: '0.0.0.0' });
 
-// Graceful shutdown: stop taking requests and jobs, let in-flight jobs finish briefly, close DB.
-// A run cut off here stays "running" until the reaper marks it interrupted.
+// Graceful shutdown, bounded in time: fail readiness, drain briefly, stop taking requests, let
+// in-flight jobs finish (up to SHUTDOWN_TIMEOUT_MS), then close the DB pool. A run cut off here
+// stays "running" until the reaper marks it interrupted.
 let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
   log.info({ signal }, 'Shutting down');
+  readiness.draining = true;
+  if (app) await new Promise((resolve) => setTimeout(resolve, DRAIN_DELAY_MS));
   await app?.close();
   await queue.stop({ graceful: true, timeout: SHUTDOWN_TIMEOUT_MS });
   await database.pool.end();

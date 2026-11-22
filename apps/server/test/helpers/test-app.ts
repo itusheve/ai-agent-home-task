@@ -17,6 +17,8 @@ export const TEST_APP_URL = 'http://localhost:3000';
 export const TEST_AGENT_TIMEOUT_MS = 10_000;
 
 interface TestAppOptions {
+  /** Override env (e.g. low rate limits). Rate limits default high so tests aren't throttled. */
+  env?: Record<string, string>;
   /** Join an existing database: a second instance, or a "restarted" one. Default: a fresh DB. */
   databaseUrl?: string;
   /** When given, a real queue worker (and reaper) runs with these (fake) providers. */
@@ -38,6 +40,9 @@ export async function createTestApp(options: TestAppOptions = {}) {
     DATABASE_URL: databaseUrl,
     WEB_DIST_DIR: '/nonexistent',
     APP_URL: TEST_APP_URL,
+    RATE_LIMIT_AUTH_PER_MINUTE: '10000',
+    RATE_LIMIT_WRITES_PER_MINUTE: '10000',
+    ...options.env,
   });
   const log = pino({ level: 'silent' });
   const database = createDatabase(databaseUrl);
@@ -58,13 +63,15 @@ export async function createTestApp(options: TestAppOptions = {}) {
       log,
     });
   }
-  const app = await buildApp({ env, database, queue, log });
+  const readiness = { draining: false };
+  const app = await buildApp({ env, database, queue, log, readiness });
 
   return {
     app,
     database,
     databaseUrl,
     queue,
+    readiness,
     /** Simulates the process going away: no graceful drain, connections closed. */
     async close() {
       await app.close();

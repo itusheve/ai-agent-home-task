@@ -25,6 +25,8 @@ export function createAuth(env: AuthEnv, db: Db, log: FastifyBaseLogger) {
     // One rate limiter for the whole API (@fastify/rate-limit); Better Auth's default store is
     // per-process memory, which would behave inconsistently across instances.
     rateLimit: { enabled: false },
+    // 7-day sessions, refreshed (sliding) at most once a day while the user is active.
+    session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     advanced: { useSecureCookies: env.NODE_ENV === 'production' },
     telemetry: { enabled: false },
     // Route Better Auth's logs through pino so they share levels, format and redaction.

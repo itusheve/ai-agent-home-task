@@ -5,6 +5,8 @@ import type { SqlExecutor } from '../db/with-tx.ts';
 export const AGENT_RUN_QUEUE = 'agent-run';
 export const REAPER_QUEUE = 'reap-runs';
 
+const DAY_SECONDS = 24 * 60 * 60;
+
 export interface AgentRunJob {
   runId: string;
 }
@@ -33,12 +35,22 @@ export async function startQueue({
     log.error({ err }, 'Job queue error');
   });
   await boss.start();
-  await boss.createQueue(AGENT_RUN_QUEUE, {
-    // Failures are recorded on the run and shown to the user; never retried automatically.
-    retryLimit: 0,
-    expireInSeconds: Math.ceil(agentTimeoutMs / 1000) + 30,
-  });
-  await boss.createQueue(REAPER_QUEUE, { retryLimit: 0, expireInSeconds: 60 });
+  // createQueue keeps existing settings, so apply them with updateQueue too: config changes take
+  // effect on the next deploy.
+  const queues = {
+    [AGENT_RUN_QUEUE]: {
+      // Failures are recorded on the run and shown to the user; never retried automatically.
+      retryLimit: 0,
+      expireInSeconds: Math.ceil(agentTimeoutMs / 1000) + 30,
+      // Finished jobs are only delivery records (run state lives in agent_runs): prune them.
+      deleteAfterSeconds: 3 * DAY_SECONDS,
+    },
+    [REAPER_QUEUE]: { retryLimit: 0, expireInSeconds: 60, deleteAfterSeconds: DAY_SECONDS },
+  };
+  for (const [name, options] of Object.entries(queues)) {
+    await boss.createQueue(name, options);
+    await boss.updateQueue(name, options);
+  }
   return boss;
 }
 

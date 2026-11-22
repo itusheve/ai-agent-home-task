@@ -10,6 +10,8 @@ export function createLogger(level: Env['LOG_LEVEL']) {
       'req.headers.cookie',
       'res.headers["set-cookie"]',
       '*.apiKey',
+      '*.password',
+      '*.token',
     ],
   });
 }

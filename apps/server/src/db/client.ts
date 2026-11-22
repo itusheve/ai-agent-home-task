@@ -10,8 +10,16 @@ export interface Database {
   db: Db;
 }
 
-export function createDatabase(databaseUrl: string): Database {
-  const pool = new pg.Pool({ connectionString: databaseUrl });
+// No single query should run this long; a stuck one fails instead of holding a connection.
+const STATEMENT_TIMEOUT_MS = 15_000;
+
+export function createDatabase(databaseUrl: string, { maxConnections = 10 } = {}): Database {
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: maxConnections,
+    statement_timeout: STATEMENT_TIMEOUT_MS,
+    connectionTimeoutMillis: 5_000,
+  });
   return { pool, db: drizzle({ client: pool, schema }) };
 }
 

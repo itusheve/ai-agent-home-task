@@ -34,6 +34,9 @@ export const idempotencyKeyReused = () =>
     'This Idempotency-Key was already used for a different request.',
   );
 
+export const tooManyRequests = (retryAfter: string) =>
+  new AppError(429, 'RATE_LIMITED', `Too many requests. Please try again in ${retryAfter}.`);
+
 export const forbidden = (message: string) => new AppError(403, 'FORBIDDEN', message);
 
 export const serviceUnavailable = (message: string) =>

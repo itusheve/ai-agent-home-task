@@ -48,6 +48,16 @@ const envSchema = z
     GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     AGENT_MAX_STEPS: z.coerce.number().int().min(1).max(20).default(5),
     AGENT_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(60_000),
+    // Postgres connections per process (set per role: API and workers size differently).
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    // Set when behind a reverse proxy / ingress, so client IPs (rate limits, logs) are correct.
+    TRUST_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    // Per-instance limits (in-memory store; see README shortcuts).
+    RATE_LIMIT_AUTH_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    RATE_LIMIT_WRITES_PER_MINUTE: z.coerce.number().int().min(1).default(20),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.BETTER_AUTH_SECRET !== DEV_AUTH_SECRET, {
     path: ['BETTER_AUTH_SECRET'],

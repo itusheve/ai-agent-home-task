@@ -1,5 +1,6 @@
 import type { ErrorCode } from '@app/shared';
 import { fromNodeHeaders } from 'better-auth/node';
+import type { RateLimitOptions } from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AppError, unauthorized } from '../http/errors.ts';
@@ -51,10 +52,16 @@ function toFetchRequest(request: FastifyRequest, appUrl: string): Request {
 const SKIPPED_RESPONSE_HEADERS = new Set(['set-cookie', 'content-length', 'transfer-encoding']);
 
 /** Mounts Better Auth's Fetch-API handler on Fastify and normalises its errors to our error shape. */
-export function registerAuthRoutes(app: FastifyInstance, auth: Auth, appUrl: string) {
+export function registerAuthRoutes(
+  app: FastifyInstance,
+  auth: Auth,
+  appUrl: string,
+  rateLimit: RateLimitOptions,
+) {
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
+    config: { rateLimit },
     async handler(request, reply) {
       const response = await auth.handler(toFetchRequest(request, appUrl));
       if (response.status >= 400) throw await toAppError(response);
