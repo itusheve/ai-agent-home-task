@@ -43,8 +43,9 @@ const envSchema = z
     // Provider keys: required only by processes that run the agent (worker/all), checked at startup.
     GOOGLE_GENERATIVE_AI_API_KEY: optionalSecret,
     TAVILY_API_KEY: optionalSecret,
-    // Alias that always points at the current Gemini Flash model.
-    GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
+    // A pinned model rather than the `gemini-flash-latest` alias: the alias tracks the newest Flash
+    // release, which was overloaded (503s/timeouts) when tested, while this one answered reliably.
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     AGENT_MAX_STEPS: z.coerce.number().int().min(1).max(20).default(5),
     AGENT_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(60_000),
   })
