@@ -3,10 +3,10 @@ import { createDatabase } from './db/client.ts';
 import { buildApp } from './http/app.ts';
 
 const env = loadEnv();
-const { pool, db } = createDatabase(env.DATABASE_URL);
+const database = createDatabase(env.DATABASE_URL);
 
 const runsApi = env.APP_ROLE === 'api' || env.APP_ROLE === 'all';
-const app = runsApi ? await buildApp({ env, db }) : undefined;
+const app = runsApi ? await buildApp({ env, database }) : undefined;
 
 if (app) {
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
@@ -19,7 +19,7 @@ async function shutdown(signal: NodeJS.Signals) {
   shuttingDown = true;
   console.log(`Received ${signal}, shutting down...`);
   await app?.close();
-  await pool.end();
+  await database.pool.end();
   process.exit(0);
 }
 process.on('SIGINT', (signal) => void shutdown(signal));

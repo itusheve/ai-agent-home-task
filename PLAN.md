@@ -367,8 +367,8 @@ Better Auth + Drizzle adapter, catch-all auth route + error mapping, `requireUse
 ✅ Tests: join, login, invalid credentials, duplicate email (422), logout revokes the session, unauthenticated 401, password stored hashed, untrusted origin → 403.
 
 **Phase 3 — Conversations & messages (no agent yet)**
-Ownership-scoped repositories, routes, idempotency key, active-run partial index → 409, sidebar + timeline + empty state + 404 state.
-✅ Tests: user isolation (B gets 404 / empty list for A's data).
+Ownership-scoped repositories, `withTx` (Drizzle bound to one pooled connection; Phase 4 adds the pg-boss executor), routes, idempotency key (race-safe: duplicates resolved via unique-violation → replay), active-run partial index → 409, sidebar + timeline + empty state + 404 state.
+✅ Tests: user isolation (B gets 404 / empty list for A's data, nothing stored on B's POST); start/send/list; 409 incl. 5 concurrent sends → one run; idempotent replay incl. concurrent duplicates; validation.
 
 **Phase 4 — Queue + agent + web search**
 pg-boss setup (`createQueue`), transactional enqueue, worker with CAS claim + `completeRun`, AI SDK agent, tool registry, Tavily provider, sources persistence, title generation in worker, run status UI + polling.

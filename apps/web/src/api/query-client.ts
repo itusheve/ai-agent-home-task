@@ -8,6 +8,10 @@ const MAX_RETRIES = 3;
 const isRetryable = (error: unknown) =>
   !(error instanceof ApiError && error.status >= 400 && error.status < 500);
 
+/** Retry policy for queries, and for mutations that are idempotent (they carry an Idempotency-Key). */
+export const retryTransientErrors = (failureCount: number, error: Error) =>
+  isRetryable(error) && failureCount < MAX_RETRIES;
+
 /** `onUnauthenticated` runs whenever any request finds the session missing or expired. */
 export function createQueryClient(onUnauthenticated: () => void) {
   const handleError = (error: unknown) => {
@@ -19,7 +23,7 @@ export function createQueryClient(onUnauthenticated: () => void) {
     mutationCache: new MutationCache({ onError: handleError }),
     defaultOptions: {
       queries: {
-        retry: (failureCount, error) => isRetryable(error) && failureCount < MAX_RETRIES,
+        retry: retryTransientErrors,
         refetchOnWindowFocus: false,
       },
     },

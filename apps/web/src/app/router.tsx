@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { JoinPage, LoginPage } from '../features/auth/AuthPages.tsx';
 import { RequireAuth } from '../features/auth/RequireAuth.tsx';
+import { ConversationPage } from '../features/chat/ConversationPage.tsx';
+import { HomePage } from '../features/chat/HomePage.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { ErrorScreen } from './ErrorScreen.tsx';
 
@@ -16,10 +18,8 @@ export const router = createBrowserRouter([
           {
             element: <AppLayout />,
             children: [
-              {
-                index: true,
-                element: <p className="p-8 text-gray-600">Chat arrives in the next phase.</p>,
-              },
+              { index: true, element: <HomePage /> },
+              { path: '/c/:conversationId', element: <ConversationPage /> },
             ],
           },
         ],

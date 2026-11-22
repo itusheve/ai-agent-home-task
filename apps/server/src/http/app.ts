@@ -5,7 +5,9 @@ import { registerAuthRoutes } from '../auth/auth-routes.ts';
 import { registerMeRoutes } from '../auth/me-routes.ts';
 import { createRequireUser } from '../auth/require-user.ts';
 import type { Env } from '../config/env.ts';
-import type { Db } from '../db/client.ts';
+import type { Database } from '../db/client.ts';
+import { registerConversationRoutes } from '../modules/conversations/routes.ts';
+import { createConversationsService } from '../modules/conversations/service.ts';
 import { registerErrorHandling } from './error-handler.ts';
 import { registerHealthRoutes } from './health-routes.ts';
 import { registerSameOriginCheck } from './require-same-origin.ts';
@@ -13,10 +15,10 @@ import { registerSpa } from './spa.ts';
 
 export interface AppDeps {
   env: Env;
-  db: Db;
+  database: Database;
 }
 
-export async function buildApp({ env, db }: AppDeps) {
+export async function buildApp({ env, database }: AppDeps) {
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
@@ -31,12 +33,13 @@ export async function buildApp({ env, db }: AppDeps) {
   registerErrorHandling(app);
   registerSameOriginCheck(app, [env.APP_URL, ...env.TRUSTED_ORIGINS]);
 
-  const auth = createAuth(env, db, app.log);
+  const auth = createAuth(env, database.db, app.log);
   const requireUser = createRequireUser(auth);
 
-  registerHealthRoutes(app, db);
+  registerHealthRoutes(app, database.db);
   registerAuthRoutes(app, auth, env.APP_URL);
   registerMeRoutes(app, requireUser);
+  registerConversationRoutes(app, createConversationsService(database), requireUser);
   await registerSpa(app, env.WEB_DIST_DIR);
 
   return app;

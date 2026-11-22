@@ -16,6 +16,24 @@ export class AppError extends Error {
 export const unauthenticated = () =>
   new AppError(401, 'UNAUTHENTICATED', 'You need to log in to continue.');
 
+// Another user's conversation is reported exactly like a missing one (no existence leak).
+export const conversationNotFound = () =>
+  new AppError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.');
+
+export const runInProgress = () =>
+  new AppError(
+    409,
+    'RUN_IN_PROGRESS',
+    'The agent is still working on your previous message. Please wait for it to finish.',
+  );
+
+export const idempotencyKeyReused = () =>
+  new AppError(
+    422,
+    'IDEMPOTENCY_KEY_REUSED',
+    'This Idempotency-Key was already used for a different request.',
+  );
+
 export const forbidden = (message: string) => new AppError(403, 'FORBIDDEN', message);
 
 export const serviceUnavailable = (message: string) =>

@@ -16,7 +16,7 @@ export async function createTestApp() {
     APP_URL: TEST_APP_URL,
   });
   const database = createDatabase(databaseUrl);
-  const app = await buildApp({ env, db: database.db });
+  const app = await buildApp({ env, database });
 
   return {
     app,

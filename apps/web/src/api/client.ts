@@ -19,6 +19,7 @@ export const isApiError = (error: unknown, code?: ApiError['code']): error is Ap
 interface ApiFetchOptions<T> {
   method?: 'GET' | 'POST';
   body?: unknown;
+  headers?: Record<string, string>;
   schema: z.ZodType<T>;
 }
 
@@ -38,14 +39,14 @@ async function toApiError(response: Response): Promise<ApiError> {
 /** The single fetch wrapper: relative URLs (any instance/port), cookies, typed parsing, typed errors. */
 export async function apiFetch<T>(
   path: string,
-  { method = 'GET', body, schema }: ApiFetchOptions<T>,
+  { method = 'GET', body, headers = {}, schema }: ApiFetchOptions<T>,
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
