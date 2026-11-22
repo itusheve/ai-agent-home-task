@@ -1,5 +1,36 @@
 # Production Readiness — Instructions for Claude Code
 
+> **Status (implementation notes).** Tier 1 is implemented; Tier 2 is in the README under
+> "Further improvements"; Tier 3 is in [`production-notes.md`](production-notes.md).
+>
+> **Final production gate — verified locally:**
+>
+> - `NODE_ENV=production pnpm build && pnpm start:prod`: SPA + API on one origin, `Secure;
+HttpOnly; SameSite=Lax` cookies, startup config log.
+> - `kill -9` mid-run → after restart the run became `failed / INTERRUPTED` on the first reaper
+>   tick after its lease expired, and a schedule pending across the kill was claimed on time.
+> - `pnpm start:multi` (2 API + 2 workers) → a real schedule produced exactly one result. Covered
+>   by tests too.
+> - `docker build` OK: runs as `node` (uid 1000), no `.env` in the image, no dev dependencies,
+>   read-only root filesystem with `/tmp` as tmpfs, Node is PID 1 and `docker stop` shuts down
+>   gracefully.
+> - CI steps pass on a fresh clone without `.env.local` (install, lint, typecheck, audit, 49
+>   tests, build). The GitHub workflow itself runs once the repo is pushed.
+> - No secrets in git history (scanned for the provider key formats).
+> - **Not yet run:** `pnpm k8s:up`. `kind` isn't installed on the dev machine. The manifests
+>   render (`kubectl kustomize k8s`).
+>
+> **Deliberate deviations:**
+>
+> - The `(status, lease_expires_at)` index isn't needed: the lease is derived from `started_at`,
+>   and stale-run sweeps use the `(status, run_at)` index plus the `status = 'running'` filter.
+> - "Max tool calls" is bounded by `AGENT_MAX_STEPS` (every tool call needs a model step) plus
+>   the per-run schedule cap.
+> - `engines.node` is `>=24.15.0 <25` while `.nvmrc` pins `24.15.0` exactly, so patch-level
+>   differences only warn.
+> - The provider keys sit in one `app-secrets` Secret shared by API and worker pods (see
+>   production notes).
+
 > **How to use this file.** The home task rewards _proportionate_ engineering. Over-building is penalised as much as under-building. This file is therefore split into three tiers:
 >
 > - **Tier 1 — Implement now.** Cheap, small, and what a production team would expect from day one. Build these into the home task.

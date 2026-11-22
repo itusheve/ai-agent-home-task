@@ -379,7 +379,7 @@ pg-boss 12 setup (`createQueue`, `retryLimit: 0`), transactional enqueue via `wi
 ✅ Tests: scheduled result lands in original conversation; restart recovery incl. due-while-down; re-dispatch of a run whose job is missing; concurrent claim → one result; stale run → `failed/INTERRUPTED`.
 
 **Phase 6 — Production readiness** (Tier 1 of `docs/PRODUCTION.md`; Tier 2 → README, Tier 3 → `docs/production-notes.md`)
-Rate limits, helmet, log redaction, knip/lint clean, README (§16), `.env.example`, manual Definition-of-Done run-through including a real 1–2 min schedule with a restart in the middle and a `start:multi` run.
+All of `docs/PRODUCTION.md` Tier 1: helmet CSP, rate limits, timeouts, pool sizes, sessions, readiness/drain, retention, timestamptz, cache headers, a11y, Dockerfile, k8s (kustomize + kind scripts), CI, README, production notes. Final gate verified (see the status block in `docs/PRODUCTION.md`).
 
 **Phase 7 — Submission** (§0.5 "At submission"). ✅ Private `ai-agent-home-task` from template contains the code; collaborators invited; fresh clone → `pnpm start` / `pnpm test` work.
 
