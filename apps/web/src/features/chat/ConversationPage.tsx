@@ -10,7 +10,6 @@ import { buildTimeline } from './timeline.ts';
 
 export function ConversationPage() {
   const { conversationId = '' } = useParams();
-  // Remount per conversation so mutation and scroll state never leak between chats.
   return <Conversation key={conversationId} conversationId={conversationId} />;
 }
 
@@ -61,7 +60,6 @@ function Conversation({ conversationId }: { conversationId: string }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto">
-        {/* role="log": screen readers announce new messages and run status changes politely. */}
         <div
           role="log"
           aria-live="polite"

@@ -3,8 +3,6 @@ import type { LanguageModelV4GenerateResult } from '@ai-sdk/provider';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { SearchProvider, SearchResult } from '../../src/providers/search/search-provider.ts';
 
-// --- Language model -----------------------------------------------------------------------
-
 const usage = {
   inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
   outputTokens: { total: 5, text: 5, reasoning: undefined },
@@ -31,7 +29,6 @@ const toolCallResult = (toolName: string, input: object): LanguageModelV4Generat
   warnings: [],
 });
 
-/** One scripted model response for an agent step. */
 export type Step =
   | { text: string }
   | { toolCall: { name: string; input: object } }
@@ -41,10 +38,6 @@ export type Step =
 export const say = (text: string): Step => ({ text });
 export const callTool = (name: string, input: object): Step => ({ toolCall: { name, input } });
 
-/**
- * A mock model that plays `steps` in order for agent calls (calls that offer tools) and answers
- * title requests (calls without tools) with `title`. The last step repeats if the script runs out.
- */
 export function scriptedModel(steps: Step[], { title = 'Scripted title' } = {}) {
   let next = 0;
   const model = new MockLanguageModelV4({
@@ -66,12 +59,9 @@ export function scriptedModel(steps: Step[], { title = 'Scripted title' } = {}) 
         : toolCallResult(step.toolCall.name, step.toolCall.input);
     },
   });
-  /** Agent calls only (excludes title generation). */
   const agentCalls = () => model.doGenerateCalls.filter((call) => call.tools?.length);
   return { model, agentCalls };
 }
-
-// --- Search -------------------------------------------------------------------------------
 
 export function fakeSearch(results: SearchResult[] | Error) {
   const search = jest.fn<SearchProvider['search']>(() =>
@@ -80,9 +70,6 @@ export function fakeSearch(results: SearchResult[] | Error) {
   return { search } satisfies SearchProvider;
 }
 
-// --- Polling ------------------------------------------------------------------------------
-
-/** Polls until `check` returns a value (not undefined) or the timeout elapses. */
 export async function waitFor<T>(
   check: () => Promise<T | undefined>,
   { timeoutMs = 10_000, intervalMs = 100 } = {},

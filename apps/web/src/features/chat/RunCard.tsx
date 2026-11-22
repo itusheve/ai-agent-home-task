@@ -8,7 +8,6 @@ const tone = {
   failed: 'bg-red-50 text-red-700',
 } as const;
 
-// The one place run statuses map to what the user sees.
 function describe(run: Run): { label: string; tone: keyof typeof tone; spinner: boolean } | null {
   const scheduled = run.trigger === 'schedule';
   switch (run.status) {
@@ -33,7 +32,6 @@ function describe(run: Run): { label: string; tone: keyof typeof tone; spinner: 
         spinner: false,
       };
     case 'succeeded':
-      // A succeeded run is shown by its answer; a scheduled one keeps a label saying what ran.
       return scheduled
         ? {
             label: `⏰ Scheduled task · ran ${formatWhen(run.startedAt ?? run.runAt)}`,

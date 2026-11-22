@@ -1,5 +1,3 @@
-# Job workers, 2 replicas. They coordinate only through Postgres (SKIP LOCKED fetch, atomic run
-# claim, unique result per run), so replicas can be added or killed at any time.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,7 +14,6 @@ spec:
       labels:
         app: worker
     spec:
-      # Lets an in-flight agent run finish during the app's graceful queue stop (10s).
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true

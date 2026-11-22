@@ -13,7 +13,6 @@ import { getUser } from '../../auth/require-user.ts';
 import { toConversationDto, toMessageDto, toRunDto } from './dto.ts';
 import type { ConversationsService, Submitted } from './service.ts';
 
-// Loose: validating headers must not drop the others (e.g. the session cookie).
 const idempotencyHeaders = z.looseObject({ [IDEMPOTENCY_HEADER]: z.uuid().optional() });
 const conversationParams = z.object({ id: z.uuid() });
 
@@ -26,7 +25,6 @@ const toSubmittedDto = ({ conversation, message, run }: Submitted) => ({
 interface ConversationRouteDeps {
   service: ConversationsService;
   requireUser: preHandlerAsyncHookHandler;
-  /** Applied to the routes that create agent work. */
   writeRateLimit: RateLimitOptions;
 }
 

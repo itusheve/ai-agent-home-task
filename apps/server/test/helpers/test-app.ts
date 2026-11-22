@@ -17,21 +17,14 @@ export const TEST_APP_URL = 'http://localhost:3000';
 export const TEST_AGENT_TIMEOUT_MS = 10_000;
 
 interface TestAppOptions {
-  /** Override env (e.g. low rate limits). Rate limits default high so tests aren't throttled. */
   env?: Record<string, string>;
-  /** Join an existing database: a second instance, or a "restarted" one. Default: a fresh DB. */
   databaseUrl?: string;
-  /** When given, a real queue worker (and reaper) runs with these (fake) providers. */
   providers?: Providers;
   limits?: Partial<AgentLimits>;
   scheduling?: Partial<SchedulingPolicy>;
   reaper?: Partial<ReaperOptions>;
 }
 
-/**
- * The same composition as main.ts: API + queue, and optionally a worker. External providers are
- * always test doubles. Each call is an independent "instance" (own pools, own pg-boss client).
- */
 export async function createTestApp(options: TestAppOptions = {}) {
   const databaseUrl = options.databaseUrl ?? (await createTestDatabase());
   const env = parseEnv({
@@ -72,7 +65,6 @@ export async function createTestApp(options: TestAppOptions = {}) {
     databaseUrl,
     queue,
     readiness,
-    /** Simulates the process going away: no graceful drain, connections closed. */
     async close() {
       await app.close();
       await queue.stop({ graceful: false, close: true });

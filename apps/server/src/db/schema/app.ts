@@ -27,7 +27,6 @@ export const conversations = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: userId(),
-    // Null until the AI-generated title is ready; the UI shows "New chat".
     title: text('title'),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -35,7 +34,6 @@ export const conversations = pgTable(
   (t) => [index('conversations_user_updated_idx').on(t.userId, t.updatedAt.desc())],
 );
 
-// Source of truth for run state (immediate and scheduled). The job queue only delivers runIds.
 export const agentRuns = pgTable(
   'agent_runs',
   {
@@ -59,8 +57,6 @@ export const agentRuns = pgTable(
   (t) => [
     index('agent_runs_conversation_created_idx').on(t.conversationId, t.createdAt),
     index('agent_runs_status_run_at_idx').on(t.status, t.runAt),
-    // At most one active user-triggered run per conversation (enforces 409 RUN_IN_PROGRESS without races).
-    // DDL can't take bind parameters, so values are literals; keep them in sync with ACTIVE_RUN_STATUSES.
     uniqueIndex('agent_runs_one_active_user_run_idx')
       .on(t.conversationId)
       .where(sql`${t.trigger} = 'user_message' AND ${t.status} IN ('queued', 'running')`),
@@ -84,7 +80,6 @@ export const messages = pgTable(
   },
   (t) => [
     index('messages_conversation_created_idx').on(t.conversationId, t.createdAt),
-    // Last line of defence: a run can never produce two results.
     uniqueIndex('messages_one_result_per_run_idx')
       .on(t.agentRunId)
       .where(sql`${t.role} = 'assistant'`),

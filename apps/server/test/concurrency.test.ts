@@ -48,7 +48,6 @@ describe('concurrent workers', () => {
   it('produces one result when two worker instances receive duplicate jobs for a run', async () => {
     const api = await startInstance({});
     const { runId } = await createQueuedRun(api);
-    // Duplicate deliveries of the same run (e.g. a re-dispatch racing the original job).
     for (let i = 0; i < 5; i += 1) await enqueueAgentRun(api.queue, runId);
 
     const a = worker(api.databaseUrl);
@@ -58,7 +57,7 @@ describe('concurrent workers', () => {
     await waitFor(async () =>
       (await readRun(api.database.db, runId)).status === 'succeeded' ? true : undefined,
     );
-    await sleep(1500); // let every duplicate job be fetched and skipped
+    await sleep(1500);
     expect(await countResults(api.database.db, runId)).toBe(1);
     expect(a.scripted.agentCalls().length + b.scripted.agentCalls().length).toBe(1);
   });
@@ -66,7 +65,7 @@ describe('concurrent workers', () => {
   it('produces one result when a due schedule is picked up by competing instances', async () => {
     const api = await startInstance({});
     const { childId } = await createScheduledRun(api, new Date(Date.now() + 1000));
-    await enqueueAgentRun(api.queue, childId); // a second, immediate delivery competing with the delayed one
+    await enqueueAgentRun(api.queue, childId);
 
     const a = worker(api.databaseUrl);
     const b = worker(api.databaseUrl);
@@ -75,7 +74,7 @@ describe('concurrent workers', () => {
     await waitFor(async () =>
       (await readRun(api.database.db, childId)).status === 'succeeded' ? true : undefined,
     );
-    await sleep(2000); // the delayed job comes due too, and must be a no-op
+    await sleep(2000);
     expect(await countResults(api.database.db, childId)).toBe(1);
     expect(a.scripted.agentCalls().length + b.scripted.agentCalls().length).toBe(1);
   });

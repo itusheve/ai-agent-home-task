@@ -1,4 +1,3 @@
-// Fails fast with a readable message instead of a cryptic compose error.
 import { spawnSync } from 'node:child_process';
 
 const result = spawnSync('docker', ['info'], { stdio: 'ignore' });

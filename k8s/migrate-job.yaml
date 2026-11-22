@@ -1,5 +1,3 @@
-# Applies database migrations once per deploy, before the app Deployments start. Replicas never
-# migrate at startup, so concurrent pods can't race on schema changes.
 apiVersion: batch/v1
 kind: Job
 metadata:

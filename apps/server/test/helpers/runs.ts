@@ -5,8 +5,6 @@ import { createScheduler } from '../../src/modules/runs/scheduler.ts';
 import { createUser, parseSubmitted } from './api.ts';
 import type { TestApp } from './test-app.ts';
 
-// Test-side reads go straight to the shared database: every instance sees the same state.
-
 export async function readRun(db: Db, runId: string) {
   const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
   if (!run) throw new Error(`run ${runId} not found`);
@@ -21,17 +19,12 @@ export async function countResults(db: Db, runId: string): Promise<number> {
   return rows.length;
 }
 
-/** A conversation with a queued run (and its job) created through the real API. */
 export async function createQueuedRun(app: TestApp) {
   const user = await createUser(app.app);
   const { conversation, run } = parseSubmitted(await user.startConversation('Hello'));
   return { user, conversationId: conversation.id, runId: run.id };
 }
 
-/**
- * A scheduled run due at `runAt`, created through the real scheduler (run row + delayed job in
- * one transaction). Its parent run is marked finished so only the scheduled run is pending.
- */
 export async function createScheduledRun(app: TestApp, runAt: Date) {
   const { user, conversationId, runId } = await createQueuedRun(app);
   await app.database.db

@@ -5,7 +5,6 @@ import { formatInTimezone } from '../prompts.ts';
 export interface SchedulingPolicy {
   minDelaySeconds: number;
   maxDelaySeconds: number;
-  /** Per run: limits the blast radius of a confused or prompt-injected model. */
   maxPerRun: number;
 }
 
@@ -15,7 +14,6 @@ export const DEFAULT_SCHEDULING_POLICY: SchedulingPolicy = {
   maxPerRun: 3,
 };
 
-/** Creates the durable schedule; bound by the worker to the run being executed. */
 export type ScheduleFn = (task: string, runAt: Date) => Promise<{ id: string; runAt: Date }>;
 
 interface ScheduleToolDeps {
@@ -63,7 +61,6 @@ export function createScheduleActionTool({ schedule, policy, timezone }: Schedul
         delaySeconds === undefined ? new Date(runAt ?? '') : new Date(now + delaySeconds * 1000);
       const secondsAhead = (due.getTime() - now) / 1000;
 
-      // Bounds are enforced here, server-side, and reported back so the model can correct itself.
       if (Number.isNaN(secondsAhead)) return { error: 'Invalid time.' };
       if (secondsAhead < policy.minDelaySeconds) {
         return { error: `The time must be at least ${policy.minDelaySeconds} seconds from now.` };

@@ -1,4 +1,3 @@
-# Stateless HTTP API (and the SPA), 2 replicas behind one Service. Any replica serves any request.
 apiVersion: v1
 kind: Service
 metadata:
@@ -30,7 +29,6 @@ spec:
       labels:
         app: api
     spec:
-      # Longer than the app's drain delay + shutdown timeout (2s + 10s), so shutdown completes.
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true

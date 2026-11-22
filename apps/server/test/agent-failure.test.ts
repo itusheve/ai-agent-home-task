@@ -43,11 +43,9 @@ describe('agent failures end in a clear, visible state', () => {
     expect(JSON.stringify(detail)).not.toContain(SECRET);
     expect(detail.messages.filter((m) => m.role === 'assistant')).toHaveLength(0);
 
-    // No retry: after more than a polling interval the model was still called only once.
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(agentCalls()).toHaveLength(1);
 
-    // The failure unblocks the conversation: the user can try again.
     expect((await user.sendMessage(conversationId, 'Try again')).statusCode).toBe(202);
   });
 

@@ -4,7 +4,6 @@ export const formatInTimezone = (date: Date, timezone: string) =>
 interface PromptContext {
   now: Date;
   timezone: string;
-  /** False for scheduled runs, which may not schedule more work. */
   canSchedule: boolean;
 }
 
@@ -38,7 +37,6 @@ export function buildSystemPrompt({ now, timezone, canSchedule }: PromptContext)
   ].join('\n');
 }
 
-/** The user turn for a scheduled run: the task the user asked for, stated as an instruction. */
 export const scheduledTaskMessage = (task: string, requestedAt: Date, timezone: string) =>
   `Scheduled task (requested ${formatInTimezone(requestedAt, timezone)}): ${task}`;
 

@@ -47,7 +47,6 @@ describe('agent with web search', () => {
     expect(answer).toMatchObject({
       role: 'assistant',
       content: 'NVIDIA (NVDA) is trading at **$181.20** [1], according to search results.',
-      // Numbered like the model's [n] citations; non-http(s) results are dropped.
       sources: [{ title: 'NVIDIA stock quote', url: 'https://finance.example.com/nvda' }],
     });
     expect(answer?.agentRunId).toBe(detail.runs.at(-1)?.id);

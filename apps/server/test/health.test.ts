@@ -30,7 +30,6 @@ describe('health and error shape', () => {
     expect(body.error.requestId).toBeTruthy();
   });
 
-  // Runs last: it closes this file's DB pool.
   it('reports not-ready (503) without leaking internals when the database is unreachable', async () => {
     await ctx.database.pool.end();
 

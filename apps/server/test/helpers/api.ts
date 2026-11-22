@@ -12,7 +12,6 @@ import { TEST_APP_URL } from './test-app.ts';
 const TIMEZONE = 'Europe/London';
 let userCounter = 0;
 
-/** A freshly joined user with helpers that call the API as that user (as a browser would). */
 export async function createUser(app: FastifyInstance) {
   userCounter += 1;
   const email = `user${userCounter}-${Date.now()}@example.com`;
@@ -25,7 +24,6 @@ export async function createUser(app: FastifyInstance) {
 
   return {
     email,
-    /** Session cookie: valid on any instance, since sessions live in the shared database. */
     cookie,
     post: (url: string, payload: object) =>
       app.inject({ method: 'POST', url, headers: headers(), payload }),
@@ -67,7 +65,6 @@ export function expectError(response: LightMyRequestResponse, status: number, co
   expect(errorResponseSchema.parse(response.json()).error.code).toBe(code);
 }
 
-/** Polls the conversation (as the browser does) until its latest run has finished. */
 export function waitForFinishedRun(user: TestUser, conversationId: string) {
   return waitFor(async () => {
     const detail = parseDetail(await user.getConversation(conversationId));

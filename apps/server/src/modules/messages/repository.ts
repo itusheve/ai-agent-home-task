@@ -49,7 +49,6 @@ export async function insertUserMessage(
   return row;
 }
 
-/** Recent history for the agent's context window, oldest first. */
 export async function listRecentMessages(
   db: Db,
   userId: string,

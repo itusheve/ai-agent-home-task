@@ -12,7 +12,6 @@ const ENTITIES: Record<string, string> = {
   '&#39;': "'",
 };
 
-/** Some results arrive HTML-escaped; the UI renders text (never HTML), so decode the basics. */
 const decodeEntities = (text: string) =>
   text.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity);
 

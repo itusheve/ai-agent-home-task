@@ -4,10 +4,8 @@ coverage/
 *.log
 .DS_Store
 
-# Secrets: only .env.example is committed.
 .env
 .env.local
 .env.*.local
 
-# Local Claude Code settings
 .claude/settings.local.json

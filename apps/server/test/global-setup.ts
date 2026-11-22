@@ -1,6 +1,3 @@
-// One Postgres container per test run. Migrations and the pg-boss schema are installed once into
-// a template database; each test file then clones it (CREATE DATABASE ... TEMPLATE), which is fast
-// and fully isolated.
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { pino } from 'pino';
 import { createDatabase } from '../src/db/client.ts';
@@ -29,7 +26,6 @@ export default async function globalSetup() {
   });
   await queue.stop({ graceful: false, close: true });
 
-  // Inherited by Jest workers; read by createTestDatabase().
   process.env[TEST_ADMIN_URL_ENV] = adminUrl;
   globalThis.__PG_CONTAINER__ = container;
 }

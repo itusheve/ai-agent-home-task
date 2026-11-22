@@ -1,5 +1,3 @@
-// Composition root. APP_ROLE picks what this process runs: the HTTP API, the job worker, or both.
-// Every role is stateless: all state lives in Postgres, so any number of each can run at once.
 import { DEFAULT_SCHEDULING_POLICY } from './agent/tools/schedule-action.ts';
 import { loadEnv } from './config/env.ts';
 import { createDatabase } from './db/client.ts';
@@ -11,12 +9,9 @@ import { createLogger } from './logger.ts';
 import { createProviders } from './providers/index.ts';
 
 const WORKER_POLLING_INTERVAL_SECONDS = 2;
-// A run can't legitimately be `running` longer than the agent timeout; add slack for completion.
 const LEASE_SLACK_MS = 30_000;
-// A due run normally starts within one polling interval; after a minute its job is presumed lost.
 const OVERDUE_GRACE_MS = 60_000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
-// After readiness flips to failing, keep serving briefly so load balancers stop routing here.
 const DRAIN_DELAY_MS = 2_000;
 
 const env = loadEnv();
@@ -24,7 +19,6 @@ const log = createLogger(env.LOG_LEVEL);
 const runsApi = env.APP_ROLE === 'api' || env.APP_ROLE === 'all';
 const runsWorker = env.APP_ROLE === 'worker' || env.APP_ROLE === 'all';
 
-// Effective non-secret config, for debuggability. Keys and secrets are never logged.
 log.info(
   {
     nodeEnv: env.NODE_ENV,
@@ -39,7 +33,6 @@ log.info(
   'Starting',
 );
 
-// Fail fast, with a readable message, on missing provider keys before opening any connections.
 function providersOrExit() {
   try {
     return createProviders(env);
@@ -71,16 +64,11 @@ if (providers) {
 }
 
 const readiness = { draining: false };
-// API roles serve the app (which includes health routes); a worker serves health routes only,
-// so it can be probed like any other pod.
 const app = runsApi
   ? await buildApp({ env, database, queue, log, readiness })
   : buildHealthApp(database.db, log, readiness);
 await app.listen({ port: env.PORT, host: '0.0.0.0' });
 
-// Graceful shutdown, bounded in time: fail readiness, drain briefly, stop taking requests, let
-// in-flight jobs finish (up to SHUTDOWN_TIMEOUT_MS), then close the DB pool. A run cut off here
-// stays "running" until the reaper marks it interrupted.
 let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;

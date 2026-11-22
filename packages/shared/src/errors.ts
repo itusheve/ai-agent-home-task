@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Every error code the API can return. The client switches on these, never on messages.
 export const ERROR_CODES = [
   'BAD_REQUEST',
   'VALIDATION_ERROR',

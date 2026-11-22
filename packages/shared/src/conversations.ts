@@ -12,7 +12,6 @@ const isValidTimeZone = (timeZone: string) => {
   }
 };
 
-/** IANA time zone from the browser; it ends up in prompts, so it's validated, never trusted. */
 export const timezoneSchema = z.string().max(64).refine(isValidTimeZone, 'Unknown time zone');
 
 export const sendMessageBodySchema = z.object({
@@ -25,7 +24,6 @@ export const sendMessageBodySchema = z.object({
 });
 export type SendMessageBody = z.infer<typeof sendMessageBodySchema>;
 
-/** Client-generated per send; lets a retried POST (e.g. after an instance switch) return the original result. */
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 
 const isoDate = z.iso.datetime();
@@ -77,7 +75,6 @@ export const conversationDetailResponseSchema = z.object({
 });
 export type ConversationDetail = z.infer<typeof conversationDetailResponseSchema>;
 
-/** Returned by both "start conversation" and "send message". */
 export const submittedMessageResponseSchema = z.object({
   conversation: conversationSchema,
   message: messageSchema,

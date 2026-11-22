@@ -5,7 +5,6 @@ import { createTestApp, type TestApp } from './helpers/test-app.ts';
 
 const TASK = 'Search for NVIDIA stock news and report the trend';
 
-/** Waits until the conversation has a run matching `predicate`, and returns the conversation. */
 const waitForRun = (
   user: TestUser,
   conversationId: string,
@@ -34,7 +33,6 @@ describe('scheduled actions', () => {
     ]);
     ctx = await createTestApp({
       providers: { model: scripted.model, search },
-      // Short real delays so the durable path (delayed job → claim → result) runs end to end.
       scheduling: { minDelaySeconds: 1, maxPerRun },
     });
     const user = await createUser(ctx.app);
@@ -52,7 +50,6 @@ describe('scheduled actions', () => {
       say('NVIDIA is trending up: +6% this week [1].'),
     ]);
 
-    // The scheduling run finishes first, leaving a `scheduled` child visible in the conversation.
     const scheduled = await waitForRun(user, conversationId, (r) => r.trigger === 'schedule');
     const child = scheduled.runs.find((r) => r.trigger === 'schedule');
     expect(child).toMatchObject({ parentRunId, prompt: TASK });
@@ -71,7 +68,6 @@ describe('scheduled actions', () => {
     });
     expect(search.search).toHaveBeenCalledTimes(1);
 
-    // The scheduled run got the task as its instruction and no way to schedule again.
     const scheduledRunCall = agentCalls()[2];
     expect(JSON.stringify(scheduledRunCall?.prompt)).toContain(`Scheduled task`);
     expect(scheduledRunCall?.tools?.map((t) => t.name)).toEqual(['web_search']);
@@ -81,7 +77,6 @@ describe('scheduled actions', () => {
         .sort(),
     ).toEqual(['schedule_action', 'web_search']);
 
-    // Still exactly one result after more polling intervals (no duplicate delivery).
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const later = parseDetail(await user.getConversation(conversationId));
     expect(later.messages.filter((m) => m.agentRunId === child?.id)).toHaveLength(1);

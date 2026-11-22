@@ -32,11 +32,9 @@ describe('authentication', () => {
     const joinCookie = sessionCookie(joined);
     const meBody = (await me(joinCookie)).json<{ user: Record<string, unknown> }>();
     expect(meResponseSchema.parse(meBody).user.email).toBe('ada@example.com');
-    // The response schema exposes only these fields, whatever else the session user carries.
     expect(Object.keys(meBody.user).sort()).toEqual(['email', 'id']);
 
     expect((await logout(ctx.app, joinCookie)).statusCode).toBe(200);
-    // The old session is revoked server-side, not just cleared in the browser.
     expectError(await me(joinCookie), 401, 'UNAUTHENTICATED');
 
     const loggedIn = await login(ctx.app, credentials);

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Optional: run the app on a local kind cluster (Postgres, migration Job, 2 API + 2 worker pods).
-# Requires docker, kind and kubectl. Secrets come from .env.local and are never committed.
 set -euo pipefail
 
 CLUSTER=ai-agent
@@ -22,9 +20,7 @@ docker build -t "$IMAGE" .
 kind load docker-image "$IMAGE" --name "$CLUSTER"
 
 echo "→ Namespace, config and secrets"
-kubectl apply -k k8s -l tier=db >/dev/null 2>&1 || true # namespace + config (postgres needs the secret)
-# Secret = .env.local + generated values for anything production requires but .env.local lacks.
-# The Postgres password is hex so it is safe inside DATABASE_URL.
+kubectl apply -k k8s -l tier=db >/dev/null 2>&1 || true
 SECRET_ENV="$(mktemp)"
 trap 'rm -f "$SECRET_ENV"' EXIT
 grep -E '^[A-Z_]+=' .env.local >"$SECRET_ENV" || true
@@ -46,7 +42,7 @@ kubectl -n "$NAMESPACE" wait --for=condition=complete job/migrate --timeout=180s
 
 echo "→ API and workers"
 kubectl apply -k k8s -l tier=app
-kubectl -n "$NAMESPACE" rollout restart deployment/api deployment/worker >/dev/null # pick up a rebuilt image
+kubectl -n "$NAMESPACE" rollout restart deployment/api deployment/worker >/dev/null
 kubectl -n "$NAMESPACE" rollout status deployment/api --timeout=180s
 kubectl -n "$NAMESPACE" rollout status deployment/worker --timeout=180s
 kubectl -n "$NAMESPACE" get pods

@@ -15,16 +15,10 @@ export type Queue = PgBoss;
 
 export interface QueueOptions {
   connectionString: string;
-  /** Upper bound for one agent run; the job expires shortly after. */
   agentTimeoutMs: number;
   log: Logger;
 }
 
-/**
- * pg-boss is only the delivery mechanism: `agent_runs` is the source of truth for run state.
- * Jobs carry just a runId; workers claim the run atomically in `agent_runs` before doing work.
- * All queues are defined here (createQueue is idempotent, so every instance may call it).
- */
 export async function startQueue({
   connectionString,
   agentTimeoutMs,
@@ -35,14 +29,10 @@ export async function startQueue({
     log.error({ err }, 'Job queue error');
   });
   await boss.start();
-  // createQueue keeps existing settings, so apply them with updateQueue too: config changes take
-  // effect on the next deploy.
   const queues = {
     [AGENT_RUN_QUEUE]: {
-      // Failures are recorded on the run and shown to the user; never retried automatically.
       retryLimit: 0,
       expireInSeconds: Math.ceil(agentTimeoutMs / 1000) + 30,
-      // Finished jobs are only delivery records (run state lives in agent_runs): prune them.
       deleteAfterSeconds: 3 * DAY_SECONDS,
     },
     [REAPER_QUEUE]: { retryLimit: 0, expireInSeconds: 60, deleteAfterSeconds: DAY_SECONDS },
@@ -55,9 +45,7 @@ export async function startQueue({
 }
 
 interface EnqueueOptions {
-  /** Write the job in the caller's transaction, so the run row and its job commit together. */
   tx?: SqlExecutor;
-  /** Deliver no earlier than this (scheduled runs). The run row's run_at stays authoritative. */
   startAfter?: Date;
 }
 

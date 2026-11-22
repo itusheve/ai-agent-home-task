@@ -21,7 +21,6 @@ describe('conversations and messages', () => {
     await ctx.close();
   });
 
-  /** Stand-in for the worker (Phase 4): marks a run as finished. */
   const finishRun = (runId: string) =>
     ctx.database.pool.query(`UPDATE agent_runs SET status = 'succeeded' WHERE id = $1`, [runId]);
 

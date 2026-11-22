@@ -58,7 +58,6 @@ describe('isolation between users', () => {
     const key = crypto.randomUUID();
     parseSubmitted(await alice.startConversation('alice keyed message', key));
 
-    // Same key from Bob is scoped to Bob: it creates Bob's own conversation, not a replay of Alice's.
     const bobResult = parseSubmitted(await bob.startConversation('bob message', key));
 
     expect(bobResult.message.content).toBe('bob message');
