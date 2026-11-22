@@ -250,7 +250,7 @@ Interview discussion: making in-flight runs resumable (persist each step/tool re
 | `POST /api/conversations/:id/messages` | send `{content, timezone}` | 202; 409 `RUN_IN_PROGRESS` via partial unique index. Idempotency-Key. |
 | `GET /healthz`, `GET /readyz` | probes | no auth |
 
-**Better Auth on Fastify:** no plugin — a catch-all `/api/auth/*` route converts the Fastify request to a Fetch `Request`, calls `auth.handler()`, copies status/headers/`set-cookie` back. A thin wrapper maps Better Auth error bodies into our error shape, preserving its statuses: invalid credentials **401** `INVALID_EMAIL_OR_PASSWORD`, existing email **422** `USER_ALREADY_EXISTS` (confirm on install).
+**Better Auth on Fastify:** no plugin — a catch-all `/api/auth/*` route converts the Fastify request to a Fetch `Request`, calls `auth.handler()`, copies status/headers/`set-cookie` back. A thin wrapper maps Better Auth error bodies into our error shape, preserving its statuses: invalid credentials **401** `INVALID_EMAIL_OR_PASSWORD`, existing email **409** `EMAIL_ALREADY_REGISTERED` (Better Auth's 422 `USER_ALREADY_EXISTS`, mapped to 409 Conflict).
 
 Rules:
 - `requireUser` preHandler on every `/api/conversations` route; every repository function takes `userId` and filters by it. **No repository function reads conversations/messages/runs without a userId.**
@@ -364,7 +364,7 @@ Monorepo, TS/ESLint/Prettier/knip, `packages/shared`, env loading + validation, 
 
 **Phase 2 — Auth**
 Better Auth + Drizzle adapter, catch-all auth route + error mapping, `requireUser`, `GET /api/me`, same-origin (CSRF) `onRequest` hook on all mutating `/api` routes incl. auth (Better Auth skips its own check when no session cookie exists), login/join/logout pages, protected layout, 401 handling.
-✅ Tests: join, login, invalid credentials, duplicate email (422), logout revokes the session, unauthenticated 401, password stored hashed, untrusted origin → 403.
+✅ Tests: join, login, invalid credentials, duplicate email (409), logout revokes the session, unauthenticated 401, password stored hashed, untrusted origin → 403.
 
 **Phase 3 — Conversations & messages (no agent yet)**
 Ownership-scoped repositories, `withTx` (Drizzle bound to one pooled connection; Phase 4 adds the pg-boss executor), routes, idempotency key (race-safe: duplicates resolved via unique-violation → replay), active-run partial index → 409, sidebar + timeline + empty state + 404 state.
@@ -391,7 +391,7 @@ Infrastructure: Jest `globalSetup` starts **one** Testcontainers Postgres and mi
 
 | File | Scenario | Assertions (observable behaviour) |
 |---|---|---|
-| `auth.test.ts` | join → login → logout → login; wrong password; duplicate email; no cookie | 200 / 401 / 422 / 401, error shape, cookie set/cleared |
+| `auth.test.ts` | join → login → logout → login; wrong password; duplicate email; no cookie | 200 / 401 / 409 / 401, error shape, cookie set/cleared |
 | `isolation.test.ts` | A creates conversation; B lists/reads/posts | B's list empty; GET/POST → 404; no A data in any B response |
 | `web-search.test.ts` | send "NVIDIA stock" → process job | search fake called; assistant message with `sources`; run `succeeded` |
 | `schedule.test.ts` | model calls `schedule_action` (`delaySeconds: 120`) → make due → worker runs | child run `scheduled` → `succeeded`; result in **same** conversation; scheduled run has no `schedule_action` tool; out-of-range delay → tool error, no run |
@@ -403,7 +403,7 @@ Infrastructure: Jest `globalSetup` starts **one** Testcontainers Postgres and mi
 
 ## 15. Review log
 
-Rev. 2 applied a senior review: repo-from-template phase; `.env.local` loading with defaults; `agent_runs` as sole source of truth + reaper re-dispatch; `withTx` for transactional pg-boss `send`; pg-boss v10+ notes; lease derived from `started_at`; `delaySeconds` tool input and 7-day cap; partial unique index for 409; unified timeline; title folded into worker; k8s → improvements, `start:multi` instead; AI SDK mock matched to pinned major; Better Auth mounting + 422; single rate limiter; CSRF origin check; timezone validation; log PII rule.
+Rev. 2 applied a senior review: repo-from-template phase; `.env.local` loading with defaults; `agent_runs` as sole source of truth + reaper re-dispatch; `withTx` for transactional pg-boss `send`; pg-boss v10+ notes; lease derived from `started_at`; `delaySeconds` tool input and 7-day cap; partial unique index for 409; unified timeline; title folded into worker; k8s → improvements, `start:multi` instead; AI SDK mock matched to pinned major; Better Auth mounting + 409 for duplicate email; single rate limiter; CSRF origin check; timezone validation; log PII rule.
 
 ---
 
