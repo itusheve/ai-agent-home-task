@@ -21,11 +21,12 @@ Better Auth, Drizzle ORM, pg-boss, Vercel AI SDK) Â· PostgreSQL for everything Â
 ### Setup and start
 
 ```bash
-corepack enable          # provides the pinned pnpm version
-pnpm install
 cp .env.example .env.local   # then fill in the two API keys (or use the emailed .env.local)
-pnpm start
+npm start
 ```
+
+`npm start` installs dependencies on first run (pnpm through corepack, which ships with Node), so
+there's no separate install step. `pnpm start` does the same.
 
 Open **http://localhost:3000**, join with any email and password (8+ chars), and try the example
 prompts.
@@ -37,7 +38,7 @@ API from one origin. Stop with Ctrl+C. `pnpm infra:down` stops Postgres.
 ### Tests
 
 ```bash
-pnpm test
+npm test
 ```
 
 Runs Jest against a real Postgres in a throwaway container (Testcontainers). Docker is needed,
