@@ -16,8 +16,9 @@ const instances = [
     name: `api-${i + 1}`,
     env: { APP_ROLE: 'api', PORT: String(port) },
   })),
-  { name: 'worker-1', env: { APP_ROLE: 'worker' } },
-  { name: 'worker-2', env: { APP_ROLE: 'worker' } },
+  // Workers serve only health endpoints, on their own ports.
+  { name: 'worker-1', env: { APP_ROLE: 'worker', PORT: '3010' } },
+  { name: 'worker-2', env: { APP_ROLE: 'worker', PORT: '3011' } },
 ];
 
 const children = instances.map(({ name, env }) => {

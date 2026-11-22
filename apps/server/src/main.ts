@@ -4,6 +4,7 @@ import { DEFAULT_SCHEDULING_POLICY } from './agent/tools/schedule-action.ts';
 import { loadEnv } from './config/env.ts';
 import { createDatabase } from './db/client.ts';
 import { buildApp } from './http/app.ts';
+import { buildHealthApp } from './http/health-app.ts';
 import { startQueue } from './jobs/queue.ts';
 import { startWorker } from './jobs/worker.ts';
 import { createLogger } from './logger.ts';
@@ -28,7 +29,7 @@ log.info(
   {
     nodeEnv: env.NODE_ENV,
     role: env.APP_ROLE,
-    port: runsApi ? env.PORT : undefined,
+    port: env.PORT,
     appUrl: env.APP_URL,
     model: runsWorker ? env.GEMINI_MODEL : undefined,
     maxSteps: env.AGENT_MAX_STEPS,
@@ -70,8 +71,12 @@ if (providers) {
 }
 
 const readiness = { draining: false };
-const app = runsApi ? await buildApp({ env, database, queue, log, readiness }) : undefined;
-if (app) await app.listen({ port: env.PORT, host: '0.0.0.0' });
+// API roles serve the app (which includes health routes); a worker serves health routes only,
+// so it can be probed like any other pod.
+const app = runsApi
+  ? await buildApp({ env, database, queue, log, readiness })
+  : buildHealthApp(database.db, log, readiness);
+await app.listen({ port: env.PORT, host: '0.0.0.0' });
 
 // Graceful shutdown, bounded in time: fail readiness, drain briefly, stop taking requests, let
 // in-flight jobs finish (up to SHUTDOWN_TIMEOUT_MS), then close the DB pool. A run cut off here
@@ -82,8 +87,8 @@ async function shutdown(signal: NodeJS.Signals) {
   shuttingDown = true;
   log.info({ signal }, 'Shutting down');
   readiness.draining = true;
-  if (app) await new Promise((resolve) => setTimeout(resolve, DRAIN_DELAY_MS));
-  await app?.close();
+  if (runsApi) await new Promise((resolve) => setTimeout(resolve, DRAIN_DELAY_MS));
+  await app.close();
   await queue.stop({ graceful: true, timeout: SHUTDOWN_TIMEOUT_MS });
   await database.pool.end();
   process.exit(0);

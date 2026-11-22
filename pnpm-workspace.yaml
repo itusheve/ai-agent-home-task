@@ -10,3 +10,4 @@ allowBuilds:
   ssh2: false
 minimumReleaseAgeExclude:
   - pg-boss@12.39.0
+shellEmulator: true

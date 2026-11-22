@@ -1,0 +1,17 @@
+# Non-secret configuration shared by every app pod. Secrets come from `app-secrets`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  labels:
+    tier: db
+data:
+  NODE_ENV: production
+  LOG_LEVEL: info
+  # Reached via `kubectl port-forward svc/api 3000:80`; set to the public URL behind an ingress.
+  APP_URL: http://localhost:3000
+  TRUSTED_ORIGINS: http://localhost:3000
+  TRUST_PROXY: 'true'
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: agent
+  POSTGRES_USER: agent

@@ -7,5 +7,6 @@
     "apps/server": {
       "entry": ["test/**/*.ts"]
     }
-  }
+  },
+  "ignoreBinaries": ["kind"]
 }

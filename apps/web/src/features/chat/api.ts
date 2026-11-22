@@ -52,6 +52,8 @@ export function useConversation(conversationId: string) {
         schema: conversationDetailResponseSchema,
       }),
     refetchInterval: (query) => pollInterval(query.state.data),
+    // No polling from hidden tabs; refreshes when the tab becomes visible again.
+    refetchIntervalInBackground: false,
   });
 }
 

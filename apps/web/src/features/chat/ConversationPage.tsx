@@ -61,7 +61,13 @@ function Conversation({ conversationId }: { conversationId: string }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+        {/* role="log": screen readers announce new messages and run status changes politely. */}
+        <div
+          role="log"
+          aria-live="polite"
+          aria-label="Conversation"
+          className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6"
+        >
           {timeline.map((item) =>
             item.kind === 'message' ? (
               <MessageBubble key={item.message.id} message={item.message} />
