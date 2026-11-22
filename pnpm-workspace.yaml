@@ -8,3 +8,5 @@ allowBuilds:
   esbuild: true
   protobufjs: false
   ssh2: false
+minimumReleaseAgeExclude:
+  - pg-boss@12.39.0

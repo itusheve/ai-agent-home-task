@@ -371,8 +371,8 @@ Ownership-scoped repositories, `withTx` (Drizzle bound to one pooled connection;
 ✅ Tests: user isolation (B gets 404 / empty list for A's data, nothing stored on B's POST); start/send/list; 409 incl. 5 concurrent sends → one run; idempotent replay incl. concurrent duplicates; validation.
 
 **Phase 4 — Queue + agent + web search**
-pg-boss setup (`createQueue`), transactional enqueue, worker with CAS claim + `completeRun`, AI SDK agent, tool registry, Tavily provider, sources persistence, title generation in worker, run status UI + polling.
-✅ Tests: message → web_search → assistant message with sources; failure path → run `failed` with visible message, no retry.
+pg-boss 12 setup (`createQueue`, `retryLimit: 0`), transactional enqueue via `withTx` executor, worker with CAS claim + atomic completion, AI SDK 7 agent (`instructions`, `isStepCount`, timeout), tool registry, Tavily provider (search failure → tool returns a safe error, model still answers), sources persistence, title generation in worker, conversation detail read in one REPEATABLE READ snapshot, run status UI + polling + markdown + sources.
+✅ Tests: message → web_search → assistant message with sources + AI title; prompt contains history/time/injection guard; failures (model error, 429, step limit, timeout) → run `failed` with safe message, no retry, no leaked internals; search outage → graceful answer.
 
 **Phase 5 — Scheduling, restart, concurrency**
 `schedule_action` tool, scheduled-run card, reaper (both sweeps), graceful shutdown, `pnpm start:multi`.

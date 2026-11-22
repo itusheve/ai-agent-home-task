@@ -1,0 +1,46 @@
+import { PgBoss } from 'pg-boss';
+import type { Logger } from 'pino';
+import type { SqlExecutor } from '../db/with-tx.ts';
+
+export const AGENT_RUN_QUEUE = 'agent-run';
+
+export interface AgentRunJob {
+  runId: string;
+}
+
+export type Queue = PgBoss;
+
+export interface QueueOptions {
+  connectionString: string;
+  /** Upper bound for one agent run; the job expires shortly after. */
+  agentTimeoutMs: number;
+  log: Logger;
+}
+
+/**
+ * pg-boss is only the delivery mechanism: `agent_runs` is the source of truth for run state.
+ * Jobs carry just a runId; workers claim the run atomically in `agent_runs` before doing work.
+ */
+export async function startQueue({
+  connectionString,
+  agentTimeoutMs,
+  log,
+}: QueueOptions): Promise<Queue> {
+  const boss = new PgBoss({ connectionString, schema: 'pgboss', application_name: 'agent-queue' });
+  boss.on('error', (err) => {
+    log.error({ err }, 'Job queue error');
+  });
+  await boss.start();
+  await boss.createQueue(AGENT_RUN_QUEUE, {
+    // Failures are recorded on the run and shown to the user; never retried automatically.
+    retryLimit: 0,
+    expireInSeconds: Math.ceil(agentTimeoutMs / 1000) + 30,
+  });
+  return boss;
+}
+
+/** Enqueues a run inside the caller's transaction, so the run row and its job commit together. */
+export async function enqueueAgentRun(queue: Queue, tx: SqlExecutor, runId: string) {
+  const job: AgentRunJob = { runId };
+  await queue.send(AGENT_RUN_QUEUE, job, { db: tx });
+}

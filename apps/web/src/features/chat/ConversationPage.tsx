@@ -2,7 +2,7 @@ import { isActiveRunStatus } from '@app/shared';
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '../../api/client.ts';
-import { useConversation, useSubmitMessage } from './api.ts';
+import { useConversation, useRefreshListWhenRunsFinish, useSubmitMessage } from './api.ts';
 import { Composer } from './Composer.tsx';
 import { MessageBubble } from './MessageBubble.tsx';
 import { RunCard } from './RunCard.tsx';
@@ -18,6 +18,7 @@ function Conversation({ conversationId }: { conversationId: string }) {
   const conversation = useConversation(conversationId);
   const submitMessage = useSubmitMessage(conversationId);
   const bottomRef = useRef<HTMLDivElement>(null);
+  useRefreshListWhenRunsFinish(conversation.data);
 
   const timeline = conversation.data ? buildTimeline(conversation.data) : [];
   const pendingContent = submitMessage.isPending ? submitMessage.variables.content : undefined;
@@ -63,16 +64,17 @@ function Conversation({ conversationId }: { conversationId: string }) {
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
           {timeline.map((item) =>
             item.kind === 'message' ? (
-              <MessageBubble
-                key={item.message.id}
-                role={item.message.role}
-                content={item.message.content}
-              />
+              <MessageBubble key={item.message.id} message={item.message} />
             ) : (
               <RunCard key={item.run.id} run={item.run} />
             ),
           )}
-          {pendingContent && <MessageBubble role="user" content={pendingContent} pending />}
+          {pendingContent && (
+            <MessageBubble
+              message={{ role: 'user', content: pendingContent, sources: null }}
+              pending
+            />
+          )}
           <div ref={bottomRef} />
         </div>
       </div>

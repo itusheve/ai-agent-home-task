@@ -1,24 +1,62 @@
+// Composition root. APP_ROLE picks what this process runs: the HTTP API, the job worker, or both.
+// Every role is stateless: all state lives in Postgres, so any number of each can run at once.
 import { loadEnv } from './config/env.ts';
 import { createDatabase } from './db/client.ts';
 import { buildApp } from './http/app.ts';
+import { startQueue } from './jobs/queue.ts';
+import { startWorker } from './jobs/worker.ts';
+import { createLogger } from './logger.ts';
+import { createProviders } from './providers/index.ts';
+
+const WORKER_POLLING_INTERVAL_SECONDS = 2;
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const env = loadEnv();
-const database = createDatabase(env.DATABASE_URL);
-
+const log = createLogger(env.LOG_LEVEL);
 const runsApi = env.APP_ROLE === 'api' || env.APP_ROLE === 'all';
-const app = runsApi ? await buildApp({ env, database }) : undefined;
+const runsWorker = env.APP_ROLE === 'worker' || env.APP_ROLE === 'all';
 
-if (app) {
-  await app.listen({ port: env.PORT, host: '0.0.0.0' });
+// Fail fast, with a readable message, on missing provider keys before opening any connections.
+function providersOrExit() {
+  try {
+    return createProviders(env);
+  } catch (err) {
+    log.fatal(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+}
+const providers = runsWorker ? providersOrExit() : undefined;
+const database = createDatabase(env.DATABASE_URL);
+const queue = await startQueue({
+  connectionString: env.DATABASE_URL,
+  agentTimeoutMs: env.AGENT_TIMEOUT_MS,
+  log,
+});
+
+if (providers) {
+  await startWorker({
+    queue,
+    database,
+    providers,
+    limits: { maxSteps: env.AGENT_MAX_STEPS, timeoutMs: env.AGENT_TIMEOUT_MS },
+    log,
+    pollingIntervalSeconds: WORKER_POLLING_INTERVAL_SECONDS,
+  });
+  log.info({ model: env.GEMINI_MODEL }, 'Worker started');
 }
 
-// Graceful shutdown: stop accepting requests, then release DB connections.
+const app = runsApi ? await buildApp({ env, database, queue, log }) : undefined;
+if (app) await app.listen({ port: env.PORT, host: '0.0.0.0' });
+
+// Graceful shutdown: stop taking requests and jobs, let in-flight jobs finish briefly, close DB.
+// A run cut off here stays "running" until the reaper marks it interrupted.
 let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`Received ${signal}, shutting down...`);
+  log.info({ signal }, 'Shutting down');
   await app?.close();
+  await queue.stop({ graceful: true, timeout: SHUTDOWN_TIMEOUT_MS });
   await database.pool.end();
   process.exit(0);
 }

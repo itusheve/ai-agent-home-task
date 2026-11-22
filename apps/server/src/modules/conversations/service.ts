@@ -1,8 +1,9 @@
 import type { SendMessageBody } from '@app/shared';
 import type { Database, Db } from '../../db/client.ts';
 import { isUniqueViolation } from '../../db/errors.ts';
-import { withTx } from '../../db/with-tx.ts';
+import { type Tx, withTx } from '../../db/with-tx.ts';
 import { conversationNotFound, idempotencyKeyReused, runInProgress } from '../../http/errors.ts';
+import { enqueueAgentRun, type Queue } from '../../jobs/queue.ts';
 import {
   findMessageByClientRequestId,
   insertUserMessage,
@@ -35,7 +36,7 @@ export interface Submitted {
   run: RunRow;
 }
 
-export function createConversationsService({ db, pool }: Database) {
+export function createConversationsService({ db, pool }: Database, queue: Queue) {
   /** The result of an earlier request with the same Idempotency-Key, if there was one. */
   async function findPrevious(
     userId: string,
@@ -55,7 +56,7 @@ export function createConversationsService({ db, pool }: Database) {
   }
 
   /**
-   * Stores a user message and its queued run in one transaction. `resolveConversation` creates
+   * Stores a user message, its queued run and the run's job in one transaction. `resolveConversation` creates
    * or claims the target conversation inside that transaction. Retries with the same key return
    * the original result; a second active run in the conversation is rejected by a unique index.
    */
@@ -72,20 +73,22 @@ export function createConversationsService({ db, pool }: Database) {
     }
 
     try {
-      return await withTx(pool, async (tx) => {
-        const conversation = await resolveConversation(tx);
-        const run = await insertQueuedRun(tx, {
+      return await withTx(pool, async (tx: Tx) => {
+        const conversation = await resolveConversation(tx.db);
+        const run = await insertQueuedRun(tx.db, {
           userId,
           conversationId: conversation.id,
           timezone: input.timezone,
         });
-        const message = await insertUserMessage(tx, {
+        const message = await insertUserMessage(tx.db, {
           userId,
           conversationId: conversation.id,
           agentRunId: run.id,
           content: input.content,
           clientRequestId: idempotencyKey ?? null,
         });
+        // Same transaction: a run can never exist without its job, or a job without its run.
+        await enqueueAgentRun(queue, tx.sql, run.id);
         return { conversation, message, run };
       });
     } catch (error) {
@@ -108,15 +111,22 @@ export function createConversationsService({ db, pool }: Database) {
   return {
     list: (userId: string) => listConversations(db, userId),
 
-    async get(userId: string, conversationId: string) {
-      const conversation = await findConversation(db, userId, conversationId);
-      if (!conversation) throw conversationNotFound();
-      const [messages, runs] = await Promise.all([
-        listMessages(db, userId, conversationId),
-        listRuns(db, userId, conversationId),
-      ]);
-      return { conversation, messages, runs };
-    },
+    /**
+     * One snapshot, so a run that completes mid-read can't appear "succeeded" without its answer
+     * (or the answer without the run).
+     */
+    get: (userId: string, conversationId: string) =>
+      withTx(
+        pool,
+        async ({ db: tx }) => {
+          const conversation = await findConversation(tx, userId, conversationId);
+          if (!conversation) throw conversationNotFound();
+          const messages = await listMessages(tx, userId, conversationId);
+          const runs = await listRuns(tx, userId, conversationId);
+          return { conversation, messages, runs };
+        },
+        { snapshot: true },
+      ),
 
     start: (userId: string, input: SubmitInput) =>
       submit(userId, input, (tx) => insertConversation(tx, userId)),

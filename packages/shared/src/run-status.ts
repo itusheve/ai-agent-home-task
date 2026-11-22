@@ -13,3 +13,13 @@ export type MessageRole = (typeof MESSAGE_ROLES)[number];
 export const ACTIVE_RUN_STATUSES = ['queued', 'running'] as const satisfies readonly RunStatus[];
 export const isActiveRunStatus = (status: RunStatus) =>
   (ACTIVE_RUN_STATUSES as readonly RunStatus[]).includes(status);
+
+/** Why a run failed. Stored on the run; the UI shows the run's user-safe message. */
+export const RUN_ERROR_CODES = [
+  'MODEL_ERROR',
+  'RATE_LIMITED',
+  'TIMEOUT',
+  'STEP_LIMIT',
+  'INTERRUPTED',
+] as const;
+export type RunErrorCode = (typeof RUN_ERROR_CODES)[number];

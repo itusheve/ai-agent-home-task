@@ -6,6 +6,7 @@ import {
 import { expect } from '@jest/globals';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { joinAndGetCookie } from './auth.ts';
+import { waitFor } from './fakes.ts';
 import { TEST_APP_URL } from './test-app.ts';
 
 const TIMEZONE = 'Europe/London';
@@ -62,4 +63,13 @@ export function parseDetail(response: LightMyRequestResponse) {
 export function expectError(response: LightMyRequestResponse, status: number, code: string) {
   expect(response.statusCode).toBe(status);
   expect(errorResponseSchema.parse(response.json()).error.code).toBe(code);
+}
+
+/** Polls the conversation (as the browser does) until its latest run has finished. */
+export function waitForFinishedRun(user: TestUser, conversationId: string) {
+  return waitFor(async () => {
+    const detail = parseDetail(await user.getConversation(conversationId));
+    const run = detail.runs.at(-1);
+    return run && (run.status === 'succeeded' || run.status === 'failed') ? detail : undefined;
+  });
 }

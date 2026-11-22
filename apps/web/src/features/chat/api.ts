@@ -1,10 +1,13 @@
 import {
+  type ConversationDetail,
   conversationDetailResponseSchema,
   conversationListResponseSchema,
   IDEMPOTENCY_HEADER,
+  isActiveRunStatus,
   submittedMessageResponseSchema,
 } from '@app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { apiFetch } from '../../api/client.ts';
 import { retryTransientErrors } from '../../api/query-client.ts';
 
@@ -22,6 +25,20 @@ export function useConversations() {
   });
 }
 
+const ACTIVE_POLL_MS = 1500;
+const SCHEDULED_POLL_MS = 10_000;
+
+/**
+ * Live updates by polling (stateless: any API instance can answer): fast while the agent is
+ * working, slow while something is scheduled, off otherwise.
+ */
+function pollInterval(detail: ConversationDetail | undefined): number | false {
+  if (!detail) return false;
+  if (detail.runs.some((run) => isActiveRunStatus(run.status))) return ACTIVE_POLL_MS;
+  if (detail.runs.some((run) => run.status === 'scheduled')) return SCHEDULED_POLL_MS;
+  return false;
+}
+
 export function useConversation(conversationId: string) {
   return useQuery({
     queryKey: conversationKeys.detail(conversationId),
@@ -29,7 +46,21 @@ export function useConversation(conversationId: string) {
       apiFetch(`/api/conversations/${conversationId}`, {
         schema: conversationDetailResponseSchema,
       }),
+    refetchInterval: (query) => pollInterval(query.state.data),
   });
+}
+
+/** Refreshes the sidebar (AI title, ordering) whenever a run in this conversation finishes. */
+export function useRefreshListWhenRunsFinish(detail: ConversationDetail | undefined) {
+  const queryClient = useQueryClient();
+  const finishedCount = detail?.runs.filter(
+    (run) => run.status === 'succeeded' || run.status === 'failed',
+  ).length;
+  useEffect(() => {
+    if (finishedCount !== undefined) {
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.list });
+    }
+  }, [finishedCount, queryClient]);
 }
 
 interface SubmitVariables {

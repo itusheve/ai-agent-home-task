@@ -1,4 +1,4 @@
-import Fastify from 'fastify';
+import Fastify, { type FastifyBaseLogger } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { createAuth } from '../auth/auth.ts';
 import { registerAuthRoutes } from '../auth/auth-routes.ts';
@@ -6,6 +6,7 @@ import { registerMeRoutes } from '../auth/me-routes.ts';
 import { createRequireUser } from '../auth/require-user.ts';
 import type { Env } from '../config/env.ts';
 import type { Database } from '../db/client.ts';
+import type { Queue } from '../jobs/queue.ts';
 import { registerConversationRoutes } from '../modules/conversations/routes.ts';
 import { createConversationsService } from '../modules/conversations/service.ts';
 import { registerErrorHandling } from './error-handler.ts';
@@ -16,14 +17,14 @@ import { registerSpa } from './spa.ts';
 export interface AppDeps {
   env: Env;
   database: Database;
+  queue: Queue;
+  /** Shared with the worker; typed as Fastify's base logger so route types stay default. */
+  log: FastifyBaseLogger;
 }
 
-export async function buildApp({ env, database }: AppDeps) {
+export async function buildApp({ env, database, queue, log }: AppDeps) {
   const app = Fastify({
-    logger: {
-      level: env.LOG_LEVEL,
-      redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
-    },
+    loggerInstance: log,
     bodyLimit: 64 * 1024,
   });
 
@@ -39,7 +40,7 @@ export async function buildApp({ env, database }: AppDeps) {
   registerHealthRoutes(app, database.db);
   registerAuthRoutes(app, auth, env.APP_URL);
   registerMeRoutes(app, requireUser);
-  registerConversationRoutes(app, createConversationsService(database), requireUser);
+  registerConversationRoutes(app, createConversationsService(database, queue), requireUser);
   await registerSpa(app, env.WEB_DIST_DIR);
 
   return app;

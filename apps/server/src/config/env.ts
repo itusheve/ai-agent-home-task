@@ -17,6 +17,12 @@ const originList = z
   )
   .pipe(z.array(z.url()));
 
+// `KEY=` (copied from .env.example) means "not set".
+const optionalSecret = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().min(1).optional(),
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -34,6 +40,13 @@ const envSchema = z
     // Extra browser origins allowed to call the API (default: the Vite dev server).
     TRUSTED_ORIGINS: originList.default(['http://localhost:5173']),
     BETTER_AUTH_SECRET: z.string().min(32).default(DEV_AUTH_SECRET),
+    // Provider keys: required only by processes that run the agent (worker/all), checked at startup.
+    GOOGLE_GENERATIVE_AI_API_KEY: optionalSecret,
+    TAVILY_API_KEY: optionalSecret,
+    // Alias that always points at the current Gemini Flash model.
+    GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
+    AGENT_MAX_STEPS: z.coerce.number().int().min(1).max(20).default(5),
+    AGENT_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(60_000),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.BETTER_AUTH_SECRET !== DEV_AUTH_SECRET, {
     path: ['BETTER_AUTH_SECRET'],
