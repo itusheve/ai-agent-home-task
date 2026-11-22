@@ -63,7 +63,7 @@ describe('authentication', () => {
 
     expectError(
       await join(ctx.app, { email: 'linus@example.com', password: PASSWORD }),
-      422,
+      409,
       'EMAIL_ALREADY_REGISTERED',
     );
   });

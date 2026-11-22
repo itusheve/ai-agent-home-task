@@ -9,7 +9,7 @@ import type { Auth } from './auth.ts';
 type MappedError = [status: number, code: ErrorCode, message: string];
 
 const emailTaken: MappedError = [
-  422,
+  409,
   'EMAIL_ALREADY_REGISTERED',
   'An account with this email already exists.',
 ];
