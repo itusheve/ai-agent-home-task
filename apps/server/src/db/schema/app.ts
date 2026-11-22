@@ -60,6 +60,7 @@ export const agentRuns = pgTable(
     index('agent_runs_conversation_created_idx').on(t.conversationId, t.createdAt),
     index('agent_runs_status_run_at_idx').on(t.status, t.runAt),
     // At most one active user-triggered run per conversation (enforces 409 RUN_IN_PROGRESS without races).
+    // DDL can't take bind parameters, so values are literals; keep them in sync with ACTIVE_RUN_STATUSES.
     uniqueIndex('agent_runs_one_active_user_run_idx')
       .on(t.conversationId)
       .where(sql`${t.trigger} = 'user_message' AND ${t.status} IN ('queued', 'running')`),

@@ -20,6 +20,7 @@ export async function createTestDatabase(): Promise<string> {
   const client = new pg.Client({ connectionString: adminUrl });
   await client.connect();
   try {
+    // DDL can't be parameterized; both names are generated here, never external input.
     await client.query(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE_DB}`);
   } finally {
     await client.end();

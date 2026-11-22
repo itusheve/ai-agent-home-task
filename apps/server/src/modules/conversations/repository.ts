@@ -1,6 +1,7 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import { conversations } from '../../db/schema/index.ts';
+import { dbNow } from '../../db/sql.ts';
 
 export type ConversationRow = typeof conversations.$inferSelect;
 
@@ -38,7 +39,7 @@ export async function touchConversation(
 ): Promise<ConversationRow | undefined> {
   const [row] = await db
     .update(conversations)
-    .set({ updatedAt: sql`now()` })
+    .set({ updatedAt: dbNow() })
     .where(and(eq(conversations.id, conversationId), eq(conversations.userId, userId)))
     .returning();
   return row;

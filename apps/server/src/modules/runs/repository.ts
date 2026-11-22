@@ -1,6 +1,7 @@
-import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import { agentRuns } from '../../db/schema/index.ts';
+import { dbNow } from '../../db/sql.ts';
 
 export type RunRow = typeof agentRuns.$inferSelect;
 
@@ -43,12 +44,12 @@ export async function insertQueuedRun(
 export async function claimRun(db: Db, runId: string): Promise<RunRow | undefined> {
   const [row] = await db
     .update(agentRuns)
-    .set({ status: 'running', startedAt: sql`now()` })
+    .set({ status: 'running', startedAt: dbNow() })
     .where(
       and(
         eq(agentRuns.id, runId),
         inArray(agentRuns.status, ['queued', 'scheduled']),
-        lte(agentRuns.runAt, sql`now()`),
+        lte(agentRuns.runAt, dbNow()),
       ),
     )
     .returning();
@@ -59,7 +60,7 @@ export async function claimRun(db: Db, runId: string): Promise<RunRow | undefine
 export async function markRunSucceeded(db: Db, runId: string): Promise<boolean> {
   const rows = await db
     .update(agentRuns)
-    .set({ status: 'succeeded', finishedAt: sql`now()` })
+    .set({ status: 'succeeded', finishedAt: dbNow() })
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, 'running')))
     .returning({ id: agentRuns.id });
   return rows.length > 0;
@@ -74,7 +75,7 @@ export async function markRunFailed(
     .update(agentRuns)
     .set({
       status: 'failed',
-      finishedAt: sql`now()`,
+      finishedAt: dbNow(),
       errorCode: failure.code,
       errorMessage: failure.message,
     })
