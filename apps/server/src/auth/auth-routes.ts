@@ -2,7 +2,7 @@ import type { ErrorCode } from '@app/shared';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { AppError } from '../http/errors.ts';
+import { AppError, unauthorized } from '../http/errors.ts';
 import type { Auth } from './auth.ts';
 
 type MappedError = [status: number, code: ErrorCode, message: string];
@@ -33,7 +33,7 @@ async function toAppError(response: Response): Promise<AppError> {
   const mapped =
     parsed.success && parsed.data.code ? BETTER_AUTH_ERRORS[parsed.data.code] : undefined;
   if (mapped) return new AppError(...mapped);
-  if (response.status === 401) return new AppError(401, 'UNAUTHENTICATED', 'You need to log in.');
+  if (response.status === 401) return unauthorized();
   if (response.status === 429) return new AppError(429, 'RATE_LIMITED', 'Too many requests.');
   if (response.status < 500) return new AppError(response.status, 'BAD_REQUEST', 'Bad request.');
   throw new Error(`Better Auth responded with ${response.status}`);

@@ -37,3 +37,6 @@ export function createAuth(env: AuthEnv, db: Db, log: FastifyBaseLogger) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+/** Inferred from the Better Auth config, so it tracks any added user fields automatically. */
+export type AuthUser = Auth['$Infer']['Session']['user'];

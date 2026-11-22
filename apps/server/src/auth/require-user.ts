@@ -1,30 +1,26 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
-import { unauthenticated } from '../http/errors.ts';
-import type { Auth } from './auth.ts';
-
-export interface AuthUser {
-  id: string;
-  email: string;
-}
+import { unauthorized } from '../http/errors.ts';
+import type { Auth, AuthUser } from './auth.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
-    authUser: AuthUser | null;
+    /** Set by requireUser; registered once with `decorateRequest('user', null)`. */
+    user: AuthUser | null;
   }
 }
 
-/** preHandler that resolves the session cookie to a user or rejects with 401. */
+/** preHandler that resolves the session cookie to a user, or rejects with 401. */
 export function createRequireUser(auth: Auth): preHandlerAsyncHookHandler {
   return async (request) => {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) throw unauthenticated();
-    request.authUser = { id: session.user.id, email: session.user.email };
+    if (!session) throw unauthorized();
+    request.user = session.user;
   };
 }
 
-/** The authenticated user; only valid in routes guarded by requireUser. */
-export function currentUser(request: FastifyRequest): AuthUser {
-  if (!request.authUser) throw unauthenticated();
-  return request.authUser;
+/** The authenticated user in routes guarded by requireUser. The one place the null check lives. */
+export function getUser(request: FastifyRequest): AuthUser {
+  if (!request.user) throw unauthorized();
+  return request.user;
 }

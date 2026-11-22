@@ -8,7 +8,7 @@ import {
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { currentUser } from '../../auth/require-user.ts';
+import { getUser } from '../../auth/require-user.ts';
 import { toConversationDto, toMessageDto, toRunDto } from './dto.ts';
 import type { ConversationsService, Submitted } from './service.ts';
 
@@ -35,7 +35,7 @@ export function registerConversationRoutes(
       '/api/conversations',
       { schema: { response: { 200: conversationListResponseSchema } } },
       async (request) => ({
-        conversations: (await service.list(currentUser(request).id)).map(toConversationDto),
+        conversations: (await service.list(getUser(request).id)).map(toConversationDto),
       }),
     );
 
@@ -49,7 +49,7 @@ export function registerConversationRoutes(
         },
       },
       async (request, reply) => {
-        const submitted = await service.start(currentUser(request).id, {
+        const submitted = await service.start(getUser(request).id, {
           ...request.body,
           idempotencyKey: request.headers[IDEMPOTENCY_HEADER],
         });
@@ -67,7 +67,7 @@ export function registerConversationRoutes(
       },
       async (request) => {
         const { conversation, messages, runs } = await service.get(
-          currentUser(request).id,
+          getUser(request).id,
           request.params.id,
         );
         return {
@@ -89,7 +89,7 @@ export function registerConversationRoutes(
         },
       },
       async (request, reply) => {
-        const submitted = await service.sendMessage(currentUser(request).id, request.params.id, {
+        const submitted = await service.sendMessage(getUser(request).id, request.params.id, {
           ...request.body,
           idempotencyKey: request.headers[IDEMPOTENCY_HEADER],
         });

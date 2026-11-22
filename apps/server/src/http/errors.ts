@@ -13,7 +13,7 @@ export class AppError extends Error {
   }
 }
 
-export const unauthenticated = () =>
+export const unauthorized = () =>
   new AppError(401, 'UNAUTHENTICATED', 'You need to log in to continue.');
 
 // Another user's conversation is reported exactly like a missing one (no existence leak).

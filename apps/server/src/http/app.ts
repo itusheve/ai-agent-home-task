@@ -29,7 +29,7 @@ export async function buildApp({ env, database }: AppDeps) {
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  app.decorateRequest('authUser', null);
+  app.decorateRequest('user', null);
   registerErrorHandling(app);
   registerSameOriginCheck(app, [env.APP_URL, ...env.TRUSTED_ORIGINS]);
 
