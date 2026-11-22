@@ -58,7 +58,7 @@
 - **pino** — structured logs, request ids, redaction.
 
 **Frontend**
-- Vite + React + TypeScript, React Router, TanStack Query, react-hook-form + zod resolver (shared schemas), Tailwind CSS (no component library), react-markdown + remark-gfm (no raw HTML), `better-auth/react` client.
+- Vite + React + TypeScript, React Router, TanStack Query, react-hook-form + zod resolver (shared schemas), Tailwind CSS (no component library), react-markdown + remark-gfm (no raw HTML). Auth calls go through the same `apiFetch` as everything else (no `better-auth/react` client), so one error model covers auth too.
 
 **Testing:** Jest (native ESM via `@swc/jest`), Testcontainers, Fastify `app.inject()`, AI SDK mock language model, fake `SearchProvider`.
 
@@ -363,8 +363,8 @@ Monorepo, TS/ESLint/Prettier/knip, `packages/shared`, env loading + validation, 
 ✅ `pnpm start` brings up an empty app; `/readyz` OK; `pnpm test` runs a smoke test.
 
 **Phase 2 — Auth**
-Better Auth + Drizzle adapter, catch-all auth route + error mapping, `requireUser`, `requireSameOrigin`, login/join/logout pages, protected layout, 401 handling.
-✅ Tests: join, login, invalid credentials, duplicate email (422), logout, unauthenticated 401.
+Better Auth + Drizzle adapter, catch-all auth route + error mapping, `requireUser`, `GET /api/me`, same-origin (CSRF) `onRequest` hook on all mutating `/api` routes incl. auth (Better Auth skips its own check when no session cookie exists), login/join/logout pages, protected layout, 401 handling.
+✅ Tests: join, login, invalid credentials, duplicate email (422), logout revokes the session, unauthenticated 401, password stored hashed, untrusted origin → 403.
 
 **Phase 3 — Conversations & messages (no agent yet)**
 Ownership-scoped repositories, routes, idempotency key, active-run partial index → 409, sidebar + timeline + empty state + 404 state.

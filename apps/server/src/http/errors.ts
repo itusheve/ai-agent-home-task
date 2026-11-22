@@ -13,5 +13,10 @@ export class AppError extends Error {
   }
 }
 
+export const unauthenticated = () =>
+  new AppError(401, 'UNAUTHENTICATED', 'You need to log in to continue.');
+
+export const forbidden = (message: string) => new AppError(403, 'FORBIDDEN', message);
+
 export const serviceUnavailable = (message: string) =>
   new AppError(503, 'SERVICE_UNAVAILABLE', message);
