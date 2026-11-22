@@ -17,8 +17,9 @@ HttpOnly; SameSite=Lax` cookies, startup config log.
 > - CI steps pass on a fresh clone without `.env.local` (install, lint, typecheck, audit, 49
 >   tests, build). The GitHub workflow itself runs once the repo is pushed.
 > - No secrets in git history (scanned for the provider key formats).
-> - **Not yet run:** `pnpm k8s:up`. `kind` isn't installed on the dev machine. The manifests
->   render (`kubectl kustomize k8s`).
+> - `pnpm k8s:up` on kind: Postgres, the migration Job (completed before the app started), and
+>   2 API + 2 worker pods running read-only and non-root. A worker pod was force-deleted while a
+>   schedule was pending, and the replacement pod claimed it 1 s after it was due, exactly once.
 >
 > **Deliberate deviations:**
 >
