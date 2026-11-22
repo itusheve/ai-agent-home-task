@@ -2,3 +2,4 @@ pnpm-lock.yaml
 apps/server/drizzle/
 dist/
 PLAN.md
+docs/TASK.md
