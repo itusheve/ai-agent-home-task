@@ -375,10 +375,10 @@ pg-boss 12 setup (`createQueue`, `retryLimit: 0`), transactional enqueue via `wi
 ✅ Tests: message → web_search → assistant message with sources + AI title; prompt contains history/time/injection guard; failures (model error, 429, step limit, timeout) → run `failed` with safe message, no retry, no leaked internals; search outage → graceful answer.
 
 **Phase 5 — Scheduling, restart, concurrency**
-`schedule_action` tool, scheduled-run card, reaper (both sweeps), graceful shutdown, `pnpm start:multi`.
+`schedule_action` tool (delaySeconds|runAt, server-side bounds, per-run cap, absent for scheduled runs), scheduler service (run row + delayed job in one tx), reaper on pg-boss cron + at startup (interrupt stale `running`, re-dispatch overdue), run lifecycle logs with tool names, duration and token usage, scheduled-run card + due-time-aware polling, `pnpm start:multi` (2 API + 2 workers).
 ✅ Tests: scheduled result lands in original conversation; restart recovery incl. due-while-down; re-dispatch of a run whose job is missing; concurrent claim → one result; stale run → `failed/INTERRUPTED`.
 
-**Phase 6 — Hardening & docs**
+**Phase 6 — Production readiness** (Tier 1 of `docs/PRODUCTION.md`; Tier 2 → README, Tier 3 → `docs/production-notes.md`)
 Rate limits, helmet, log redaction, knip/lint clean, README (§16), `.env.example`, manual Definition-of-Done run-through including a real 1–2 min schedule with a restart in the middle and a `start:multi` run.
 
 **Phase 7 — Submission** (§0.5 "At submission"). ✅ Private `ai-agent-home-task` from template contains the code; collaborators invited; fresh clone → `pnpm start` / `pnpm test` work.

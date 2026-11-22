@@ -88,7 +88,7 @@ export function createConversationsService({ db, pool }: Database, queue: Queue)
           clientRequestId: idempotencyKey ?? null,
         });
         // Same transaction: a run can never exist without its job, or a job without its run.
-        await enqueueAgentRun(queue, tx.sql, run.id);
+        await enqueueAgentRun(queue, run.id, { tx: tx.sql });
         return { conversation, message, run };
       });
     } catch (error) {

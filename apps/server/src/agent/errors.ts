@@ -23,7 +23,7 @@ const FAILURES = {
   INTERRUPTED: 'This run was interrupted by a server restart. Please try again.',
 } satisfies Record<RunErrorCode, string>;
 
-const runFailure = (code: RunErrorCode): RunFailure => ({ code, message: FAILURES[code] });
+export const runFailure = (code: RunErrorCode): RunFailure => ({ code, message: FAILURES[code] });
 
 // Abort timeouts surface as a DOMException, which isn't always `instanceof Error` (other realms),
 // so match on the name.

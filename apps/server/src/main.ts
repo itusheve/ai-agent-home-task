@@ -1,5 +1,6 @@
 // Composition root. APP_ROLE picks what this process runs: the HTTP API, the job worker, or both.
 // Every role is stateless: all state lives in Postgres, so any number of each can run at once.
+import { DEFAULT_SCHEDULING_POLICY } from './agent/tools/schedule-action.ts';
 import { loadEnv } from './config/env.ts';
 import { createDatabase } from './db/client.ts';
 import { buildApp } from './http/app.ts';
@@ -9,6 +10,10 @@ import { createLogger } from './logger.ts';
 import { createProviders } from './providers/index.ts';
 
 const WORKER_POLLING_INTERVAL_SECONDS = 2;
+// A run can't legitimately be `running` longer than the agent timeout; add slack for completion.
+const LEASE_SLACK_MS = 30_000;
+// A due run normally starts within one polling interval; after a minute its job is presumed lost.
+const OVERDUE_GRACE_MS = 60_000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const env = loadEnv();
@@ -39,6 +44,8 @@ if (providers) {
     database,
     providers,
     limits: { maxSteps: env.AGENT_MAX_STEPS, timeoutMs: env.AGENT_TIMEOUT_MS },
+    schedulingPolicy: DEFAULT_SCHEDULING_POLICY,
+    reaper: { leaseMs: env.AGENT_TIMEOUT_MS + LEASE_SLACK_MS, overdueGraceMs: OVERDUE_GRACE_MS },
     log,
     pollingIntervalSeconds: WORKER_POLLING_INTERVAL_SECONDS,
   });

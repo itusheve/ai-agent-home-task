@@ -13,20 +13,19 @@ function sanitizeTitle(raw: string): string {
     : unquoted;
 }
 
-/** AI-generated conversation title; falls back to the first message if the model fails. */
+/** Used when the model can't produce a title. */
+export const fallbackTitle = (firstMessage: string) => sanitizeTitle(firstMessage) || 'New chat';
+
+/** AI-generated conversation title. Throws if the model fails or returns nothing usable. */
 export async function generateTitle(model: LanguageModel, firstMessage: string): Promise<string> {
-  try {
-    const { text } = await generateText({
-      model,
-      instructions: TITLE_INSTRUCTIONS,
-      prompt: firstMessage,
-      maxRetries: 1,
-      abortSignal: AbortSignal.timeout(TITLE_TIMEOUT_MS),
-    });
-    const title = sanitizeTitle(text);
-    if (title) return title;
-  } catch {
-    // Non-fatal: a title is a nicety, the answer already succeeded.
-  }
-  return sanitizeTitle(firstMessage) || 'New chat';
+  const { text } = await generateText({
+    model,
+    instructions: TITLE_INSTRUCTIONS,
+    prompt: firstMessage,
+    maxRetries: 1,
+    abortSignal: AbortSignal.timeout(TITLE_TIMEOUT_MS),
+  });
+  const title = sanitizeTitle(text);
+  if (!title) throw new Error('Model returned an empty title');
+  return title;
 }

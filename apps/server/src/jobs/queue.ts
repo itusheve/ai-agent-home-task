@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { SqlExecutor } from '../db/with-tx.ts';
 
 export const AGENT_RUN_QUEUE = 'agent-run';
+export const REAPER_QUEUE = 'reap-runs';
 
 export interface AgentRunJob {
   runId: string;
@@ -20,6 +21,7 @@ export interface QueueOptions {
 /**
  * pg-boss is only the delivery mechanism: `agent_runs` is the source of truth for run state.
  * Jobs carry just a runId; workers claim the run atomically in `agent_runs` before doing work.
+ * All queues are defined here (createQueue is idempotent, so every instance may call it).
  */
 export async function startQueue({
   connectionString,
@@ -36,11 +38,25 @@ export async function startQueue({
     retryLimit: 0,
     expireInSeconds: Math.ceil(agentTimeoutMs / 1000) + 30,
   });
+  await boss.createQueue(REAPER_QUEUE, { retryLimit: 0, expireInSeconds: 60 });
   return boss;
 }
 
-/** Enqueues a run inside the caller's transaction, so the run row and its job commit together. */
-export async function enqueueAgentRun(queue: Queue, tx: SqlExecutor, runId: string) {
+interface EnqueueOptions {
+  /** Write the job in the caller's transaction, so the run row and its job commit together. */
+  tx?: SqlExecutor;
+  /** Deliver no earlier than this (scheduled runs). The run row's run_at stays authoritative. */
+  startAfter?: Date;
+}
+
+export async function enqueueAgentRun(
+  queue: Queue,
+  runId: string,
+  { tx, startAfter }: EnqueueOptions = {},
+) {
   const job: AgentRunJob = { runId };
-  await queue.send(AGENT_RUN_QUEUE, job, { db: tx });
+  await queue.send(AGENT_RUN_QUEUE, job, {
+    ...(tx ? { db: tx } : {}),
+    ...(startAfter ? { startAfter } : {}),
+  });
 }

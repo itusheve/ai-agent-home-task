@@ -25,6 +25,8 @@ export async function createUser(app: FastifyInstance) {
 
   return {
     email,
+    /** Session cookie: valid on any instance, since sessions live in the shared database. */
+    cookie,
     post: (url: string, payload: object) =>
       app.inject({ method: 'POST', url, headers: headers(), payload }),
     listConversations: () =>

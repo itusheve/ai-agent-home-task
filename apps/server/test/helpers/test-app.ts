@@ -1,9 +1,14 @@
 import { pino } from 'pino';
 import type { AgentLimits } from '../../src/agent/run-agent.ts';
+import {
+  DEFAULT_SCHEDULING_POLICY,
+  type SchedulingPolicy,
+} from '../../src/agent/tools/schedule-action.ts';
 import { parseEnv } from '../../src/config/env.ts';
 import { createDatabase } from '../../src/db/client.ts';
 import { buildApp } from '../../src/http/app.ts';
 import { startQueue } from '../../src/jobs/queue.ts';
+import type { ReaperOptions } from '../../src/jobs/reaper.ts';
 import { startWorker } from '../../src/jobs/worker.ts';
 import type { Providers } from '../../src/providers/index.ts';
 import { createTestDatabase } from './test-database.ts';
@@ -12,17 +17,21 @@ export const TEST_APP_URL = 'http://localhost:3000';
 export const TEST_AGENT_TIMEOUT_MS = 10_000;
 
 interface TestAppOptions {
-  /** When given, a real queue worker runs with these (fake) providers. */
+  /** Join an existing database: a second instance, or a "restarted" one. Default: a fresh DB. */
+  databaseUrl?: string;
+  /** When given, a real queue worker (and reaper) runs with these (fake) providers. */
   providers?: Providers;
   limits?: Partial<AgentLimits>;
+  scheduling?: Partial<SchedulingPolicy>;
+  reaper?: Partial<ReaperOptions>;
 }
 
 /**
- * The same composition as main.ts, on a fresh migrated database: API + queue, and optionally a
- * worker. External providers are always test doubles. Call `close()` in afterAll.
+ * The same composition as main.ts: API + queue, and optionally a worker. External providers are
+ * always test doubles. Each call is an independent "instance" (own pools, own pg-boss client).
  */
-export async function createTestApp({ providers, limits }: TestAppOptions = {}) {
-  const databaseUrl = await createTestDatabase();
+export async function createTestApp(options: TestAppOptions = {}) {
+  const databaseUrl = options.databaseUrl ?? (await createTestDatabase());
   const env = parseEnv({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
@@ -37,14 +46,16 @@ export async function createTestApp({ providers, limits }: TestAppOptions = {}) 
     agentTimeoutMs: TEST_AGENT_TIMEOUT_MS,
     log,
   });
-  if (providers) {
+  if (options.providers) {
     await startWorker({
       queue,
       database,
-      providers,
-      limits: { maxSteps: 5, timeoutMs: TEST_AGENT_TIMEOUT_MS, ...limits },
-      log,
+      providers: options.providers,
+      limits: { maxSteps: 5, timeoutMs: TEST_AGENT_TIMEOUT_MS, ...options.limits },
+      schedulingPolicy: { ...DEFAULT_SCHEDULING_POLICY, ...options.scheduling },
+      reaper: { leaseMs: TEST_AGENT_TIMEOUT_MS + 5_000, overdueGraceMs: 60_000, ...options.reaper },
       pollingIntervalSeconds: 0.5,
+      log,
     });
   }
   const app = await buildApp({ env, database, queue, log });
@@ -52,6 +63,9 @@ export async function createTestApp({ providers, limits }: TestAppOptions = {}) 
   return {
     app,
     database,
+    databaseUrl,
+    queue,
+    /** Simulates the process going away: no graceful drain, connections closed. */
     async close() {
       await app.close();
       await queue.stop({ graceful: false, close: true });

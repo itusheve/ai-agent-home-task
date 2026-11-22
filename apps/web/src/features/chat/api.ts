@@ -26,17 +26,22 @@ export function useConversations() {
 }
 
 const ACTIVE_POLL_MS = 1500;
-const SCHEDULED_POLL_MS = 10_000;
+const SCHEDULED_POLL_MIN_MS = 2000;
+const SCHEDULED_POLL_MAX_MS = 10_000;
 
 /**
  * Live updates by polling (stateless: any API instance can answer): fast while the agent is
- * working, slow while something is scheduled, off otherwise.
+ * working; while something is scheduled, slow but waking up around its due time; off otherwise.
+ * TanStack pauses polling while the tab is hidden.
  */
 function pollInterval(detail: ConversationDetail | undefined): number | false {
   if (!detail) return false;
   if (detail.runs.some((run) => isActiveRunStatus(run.status))) return ACTIVE_POLL_MS;
-  if (detail.runs.some((run) => run.status === 'scheduled')) return SCHEDULED_POLL_MS;
-  return false;
+  const nextDue = Math.min(
+    ...detail.runs.filter((run) => run.status === 'scheduled').map((run) => Date.parse(run.runAt)),
+  );
+  if (!Number.isFinite(nextDue)) return false;
+  return Math.min(Math.max(nextDue - Date.now(), SCHEDULED_POLL_MIN_MS), SCHEDULED_POLL_MAX_MS);
 }
 
 export function useConversation(conversationId: string) {
