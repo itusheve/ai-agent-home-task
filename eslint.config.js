@@ -26,7 +26,6 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    // Raw SQL fragments only in the data-access layer (repositories, schema, db helpers).
     files: ['apps/server/src/**/*.ts'],
     ignores: ['apps/server/src/db/**', 'apps/server/src/modules/*/repository.ts'],
     rules: {
@@ -45,7 +44,6 @@ export default tseslint.config(
     },
   },
   {
-    // Never build SQL from strings: sql.raw would bypass parameterization.
     files: ['apps/server/src/**/*.ts'],
     rules: {
       'no-restricted-syntax': [

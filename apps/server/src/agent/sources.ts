@@ -1,9 +1,5 @@
 import type { Source } from '@app/shared';
 
-/**
- * Numbers search results across all searches in one run, so the model's [n] citations match
- * the numbered source list stored with the answer. Repeated URLs keep their first number.
- */
 export class SourceCollector {
   private readonly byUrl = new Map<string, number>();
   private readonly list: Source[] = [];

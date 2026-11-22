@@ -1,7 +1,6 @@
 import { generateText, isStepCount, type LanguageModel, type ModelMessage, type ToolSet } from 'ai';
 import { StepLimitError } from './errors.ts';
 
-/** Per model call. Bounds cost and latency even if the model rambles. */
 const MAX_OUTPUT_TOKENS = 2048;
 
 export interface AgentLimits {
@@ -15,15 +14,9 @@ interface RunAgentInput {
   messages: ModelMessage[];
   tools: ToolSet;
   limits: AgentLimits;
-  /** Observability hook: called with the tool name only (inputs may contain user data). */
   onToolCall: (toolName: string) => void;
 }
 
-/**
- * One bounded agent loop: at most `maxSteps` model calls (which also bounds tool calls), a cap on
- * output tokens per call, a hard overall timeout and a single provider retry. Every path either
- * returns an answer or throws; it never loops.
- */
 export async function runAgent({
   model,
   instructions,

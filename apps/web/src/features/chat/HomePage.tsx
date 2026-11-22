@@ -8,7 +8,6 @@ const EXAMPLE_PROMPTS = [
   'What are the top technology headlines today?',
 ];
 
-/** Empty state: no conversation selected. Sending creates a conversation and opens it. */
 export function HomePage() {
   const navigate = useNavigate();
   const submitMessage = useSubmitMessage();

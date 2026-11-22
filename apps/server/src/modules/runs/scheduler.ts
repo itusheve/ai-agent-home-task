@@ -9,10 +9,6 @@ export interface ScheduleRequest {
   runAt: Date;
 }
 
-/**
- * Durable scheduling: the run row and its delayed job commit in one transaction. Nothing waits
- * in memory, so the schedule survives restarts; if the job were ever lost, the reaper re-sends it.
- */
 export function createScheduler({ pool }: Database, queue: Queue) {
   return ({ parent, task, runAt }: ScheduleRequest) =>
     withTx(pool, async (tx) => {

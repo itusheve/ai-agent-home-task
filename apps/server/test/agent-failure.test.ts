@@ -1,25 +1,21 @@
+import { describe, expect, it } from '@jest/globals';
 import { APICallError } from 'ai';
-import { afterEach, describe, expect, it } from '@jest/globals';
 import type { AgentLimits } from '../src/agent/run-agent.ts';
 import { createUser, parseSubmitted, waitForFinishedRun } from './helpers/api.ts';
-import { callTool, fakeSearch, say, scriptedModel, type Step } from './helpers/fakes.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { callTool, fakeSearch, say, scriptedModel, sleep, type Step } from './helpers/fakes.ts';
+import { useAppsPerTest } from './helpers/hooks.ts';
 
 const SECRET = 'sk-live-very-secret-provider-detail';
 
 describe('agent failures end in a clear, visible state', () => {
-  let ctx: TestApp | undefined;
-  afterEach(async () => {
-    await ctx?.close();
-    ctx = undefined;
-  });
+  const startApp = useAppsPerTest();
 
   async function runScenario(
     steps: Step[],
     options: { search?: ReturnType<typeof fakeSearch>; limits?: Partial<AgentLimits> } = {},
   ) {
     const scripted = scriptedModel(steps);
-    ctx = await createTestApp({
+    const ctx = await startApp({
       providers: { model: scripted.model, search: options.search ?? fakeSearch([]) },
       ...(options.limits ? { limits: options.limits } : {}),
     });
@@ -43,11 +39,9 @@ describe('agent failures end in a clear, visible state', () => {
     expect(JSON.stringify(detail)).not.toContain(SECRET);
     expect(detail.messages.filter((m) => m.role === 'assistant')).toHaveLength(0);
 
-    // No retry: after more than a polling interval the model was still called only once.
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await sleep(1500);
     expect(agentCalls()).toHaveLength(1);
 
-    // The failure unblocks the conversation: the user can try again.
     expect((await user.sendMessage(conversationId, 'Try again')).statusCode).toBe(202);
   });
 

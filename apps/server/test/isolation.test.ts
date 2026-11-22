@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import {
   createUser,
   expectError,
@@ -6,23 +6,19 @@ import {
   parseSubmitted,
   type TestUser,
 } from './helpers/api.ts';
-import { createTestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 describe('isolation between users', () => {
-  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  const ctx = useSuiteApp();
   let alice: TestUser;
   let bob: TestUser;
   let aliceConversationId: string;
   const secret = 'Alice private research topic';
 
   beforeAll(async () => {
-    ctx = await createTestApp();
     alice = await createUser(ctx.app);
     bob = await createUser(ctx.app);
     aliceConversationId = parseSubmitted(await alice.startConversation(secret)).conversation.id;
-  });
-  afterAll(async () => {
-    await ctx.close();
   });
 
   it("does not list another user's conversations", async () => {
@@ -58,7 +54,6 @@ describe('isolation between users', () => {
     const key = crypto.randomUUID();
     parseSubmitted(await alice.startConversation('alice keyed message', key));
 
-    // Same key from Bob is scoped to Bob: it creates Bob's own conversation, not a replay of Alice's.
     const bobResult = parseSubmitted(await bob.startConversation('bob message', key));
 
     expect(bobResult.message.content).toBe('bob message');

@@ -4,6 +4,7 @@ import {
   conversationListResponseSchema,
   IDEMPOTENCY_HEADER,
   isActiveRunStatus,
+  isFinishedRunStatus,
   submittedMessageResponseSchema,
 } from '@app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,11 +30,6 @@ const ACTIVE_POLL_MS = 1500;
 const SCHEDULED_POLL_MIN_MS = 2000;
 const SCHEDULED_POLL_MAX_MS = 10_000;
 
-/**
- * Live updates by polling (stateless: any API instance can answer): fast while the agent is
- * working; while something is scheduled, slow but waking up around its due time; off otherwise.
- * TanStack pauses polling while the tab is hidden.
- */
 function pollInterval(detail: ConversationDetail | undefined): number | false {
   if (!detail) return false;
   if (detail.runs.some((run) => isActiveRunStatus(run.status))) return ACTIVE_POLL_MS;
@@ -52,17 +48,13 @@ export function useConversation(conversationId: string) {
         schema: conversationDetailResponseSchema,
       }),
     refetchInterval: (query) => pollInterval(query.state.data),
-    // No polling from hidden tabs; refreshes when the tab becomes visible again.
     refetchIntervalInBackground: false,
   });
 }
 
-/** Refreshes the sidebar (AI title, ordering) whenever a run in this conversation finishes. */
 export function useRefreshListWhenRunsFinish(detail: ConversationDetail | undefined) {
   const queryClient = useQueryClient();
-  const finishedCount = detail?.runs.filter(
-    (run) => run.status === 'succeeded' || run.status === 'failed',
-  ).length;
+  const finishedCount = detail?.runs.filter((run) => isFinishedRunStatus(run.status)).length;
   useEffect(() => {
     if (finishedCount !== undefined) {
       void queryClient.invalidateQueries({ queryKey: conversationKeys.list });
@@ -75,10 +67,6 @@ interface SubmitVariables {
   idempotencyKey: string;
 }
 
-/**
- * Starts a conversation (no id) or sends into an existing one. Each send gets its own
- * Idempotency-Key, kept across automatic retries, so a retry can never create a duplicate.
- */
 export function useSubmitMessage(conversationId?: string) {
   const queryClient = useQueryClient();
   const mutation = useMutation({

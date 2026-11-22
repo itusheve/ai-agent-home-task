@@ -30,7 +30,6 @@ import type { Scheduler } from '../modules/runs/scheduler.ts';
 import type { Providers } from '../providers/index.ts';
 import type { AgentRunJob } from './queue.ts';
 
-/** Messages of context sent to the model; older ones are dropped (see README shortcuts). */
 const HISTORY_LIMIT = 20;
 
 export interface AgentRunWorkerDeps {
@@ -55,11 +54,9 @@ export function createAgentRunHandler({
 }: AgentRunWorkerDeps) {
   const { db, pool } = database;
 
-  /** Stores the answer and finishes the run atomically. False if the run was reaped meanwhile. */
   const complete = (run: RunRow, text: string, sources: SourceCollector) =>
     withTx(pool, async ({ db: tx }) => {
       if (!(await markRunSucceeded(tx, run.id))) return false;
-      // The unique index on (agent_run_id) for assistant messages rejects a second result.
       await insertAssistantMessage(tx, {
         userId: run.userId,
         conversationId: run.conversationId,
@@ -71,7 +68,6 @@ export function createAgentRunHandler({
       return true;
     });
 
-  /** Titles a new conversation from its first message. Non-fatal: falls back, never throws. */
   async function ensureTitle(run: RunRow, history: MessageRow[], runLog: Logger) {
     try {
       const conversation = await findConversation(db, run.userId, run.conversationId);
@@ -93,7 +89,6 @@ export function createAgentRunHandler({
     const history = await listRecentMessages(db, run.userId, run.conversationId, HISTORY_LIMIT);
     const isScheduled = run.trigger === 'schedule';
     const messages = toModelMessages(history);
-    // A scheduled run acts on the task the user asked for earlier, with the conversation as context.
     if (isScheduled && run.prompt) {
       messages.push({
         role: 'user',
@@ -101,8 +96,6 @@ export function createAgentRunHandler({
       });
     }
 
-    // Titling needs only the first message, so it runs alongside the agent and is usually ready
-    // by the time the answer lands (when the sidebar refreshes).
     const titled = isScheduled ? undefined : ensureTitle(run, history, runLog);
 
     const sources = new SourceCollector();
@@ -119,7 +112,6 @@ export function createAgentRunHandler({
         sources,
         timezone: run.timezone,
         log: runLog,
-        // Scheduled runs get no scheduling tool: no recursive or runaway schedules.
         ...(isScheduled
           ? {}
           : {
@@ -155,7 +147,6 @@ export function createAgentRunHandler({
     const startedAtMs = Date.now();
     const run = await claimRun(db, runId);
     if (!run) {
-      // Already claimed by another worker, finished, or not yet due: nothing to do.
       log.debug({ runId, jobId: job.id }, 'Run not claimable; skipping');
       return;
     }

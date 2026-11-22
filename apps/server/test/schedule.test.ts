@@ -1,27 +1,12 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
-import { createUser, parseDetail, parseSubmitted, type TestUser } from './helpers/api.ts';
-import { callTool, fakeSearch, say, scriptedModel, type Step, waitFor } from './helpers/fakes.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { describe, expect, it } from '@jest/globals';
+import { createUser, parseDetail, parseSubmitted, waitForConversation } from './helpers/api.ts';
+import { callTool, fakeSearch, say, scriptedModel, sleep, type Step } from './helpers/fakes.ts';
+import { useAppsPerTest } from './helpers/hooks.ts';
 
 const TASK = 'Search for NVIDIA stock news and report the trend';
 
-/** Waits until the conversation has a run matching `predicate`, and returns the conversation. */
-const waitForRun = (
-  user: TestUser,
-  conversationId: string,
-  predicate: (run: { trigger: string; status: string }) => boolean,
-) =>
-  waitFor(async () => {
-    const detail = parseDetail(await user.getConversation(conversationId));
-    return detail.runs.some(predicate) ? detail : undefined;
-  });
-
 describe('scheduled actions', () => {
-  let ctx: TestApp | undefined;
-  afterEach(async () => {
-    await ctx?.close();
-    ctx = undefined;
-  });
+  const startApp = useAppsPerTest();
 
   async function start(steps: Step[], maxPerRun = 3) {
     const scripted = scriptedModel(steps);
@@ -32,9 +17,8 @@ describe('scheduled actions', () => {
         snippet: 'NVDA rose 6% this week.',
       },
     ]);
-    ctx = await createTestApp({
+    const ctx = await startApp({
       providers: { model: scripted.model, search },
-      // Short real delays so the durable path (delayed job → claim → result) runs end to end.
       scheduling: { minDelaySeconds: 1, maxPerRun },
     });
     const user = await createUser(ctx.app);
@@ -52,15 +36,14 @@ describe('scheduled actions', () => {
       say('NVIDIA is trending up: +6% this week [1].'),
     ]);
 
-    // The scheduling run finishes first, leaving a `scheduled` child visible in the conversation.
-    const scheduled = await waitForRun(user, conversationId, (r) => r.trigger === 'schedule');
+    const scheduled = await waitForConversation(user, conversationId, (d) =>
+      d.runs.some((r) => r.trigger === 'schedule'),
+    );
     const child = scheduled.runs.find((r) => r.trigger === 'schedule');
     expect(child).toMatchObject({ parentRunId, prompt: TASK });
 
-    const done = await waitForRun(
-      user,
-      conversationId,
-      (r) => r.trigger === 'schedule' && r.status === 'succeeded',
+    const done = await waitForConversation(user, conversationId, (d) =>
+      d.runs.some((r) => r.trigger === 'schedule' && r.status === 'succeeded'),
     );
     const result = done.messages.filter((m) => m.agentRunId === child?.id);
     expect(result).toHaveLength(1);
@@ -71,7 +54,6 @@ describe('scheduled actions', () => {
     });
     expect(search.search).toHaveBeenCalledTimes(1);
 
-    // The scheduled run got the task as its instruction and no way to schedule again.
     const scheduledRunCall = agentCalls()[2];
     expect(JSON.stringify(scheduledRunCall?.prompt)).toContain(`Scheduled task`);
     expect(scheduledRunCall?.tools?.map((t) => t.name)).toEqual(['web_search']);
@@ -81,8 +63,7 @@ describe('scheduled actions', () => {
         .sort(),
     ).toEqual(['schedule_action', 'web_search']);
 
-    // Still exactly one result after more polling intervals (no duplicate delivery).
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await sleep(1500);
     const later = parseDetail(await user.getConversation(conversationId));
     expect(later.messages.filter((m) => m.agentRunId === child?.id)).toHaveLength(1);
   });
@@ -98,10 +79,8 @@ describe('scheduled actions', () => {
       1,
     );
 
-    const detail = await waitForRun(
-      user,
-      conversationId,
-      (r) => r.trigger === 'user_message' && r.status === 'succeeded',
+    const detail = await waitForConversation(user, conversationId, (d) =>
+      d.runs.some((r) => r.trigger === 'user_message' && r.status === 'succeeded'),
     );
 
     const children = detail.runs.filter((r) => r.trigger === 'schedule');

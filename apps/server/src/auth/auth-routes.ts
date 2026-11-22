@@ -15,7 +15,6 @@ const emailTaken: MappedError = [
 ];
 const forbiddenOrigin: MappedError = [403, 'FORBIDDEN', 'Request origin is not allowed.'];
 
-// Better Auth error codes -> our stable API errors. Messages stay generic (no account enumeration on login).
 const BETTER_AUTH_ERRORS: Partial<Record<string, MappedError>> = {
   INVALID_EMAIL_OR_PASSWORD: [401, 'INVALID_CREDENTIALS', 'Invalid email or password.'],
   USER_ALREADY_EXISTS: emailTaken,
@@ -51,7 +50,6 @@ function toFetchRequest(request: FastifyRequest, appUrl: string): Request {
 
 const SKIPPED_RESPONSE_HEADERS = new Set(['set-cookie', 'content-length', 'transfer-encoding']);
 
-/** Mounts Better Auth's Fetch-API handler on Fastify and normalises its errors to our error shape. */
 export function registerAuthRoutes(
   app: FastifyInstance,
   auth: Auth,

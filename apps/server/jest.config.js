@@ -1,5 +1,3 @@
-// Jest runs in native ESM mode (several dependencies are ESM-only); @swc/jest strips types.
-/** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/test/**/*.test.ts'],

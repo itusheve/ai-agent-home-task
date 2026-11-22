@@ -29,7 +29,7 @@ AI agent home task: React + TypeScript SPA, Node.js + TypeScript API/worker, Pos
 5. **No dead code:** `knip` + ESLint must pass. Add code when it's first used, not before.
 6. **Strict TypeScript** (`strict`, `noUncheckedIndexedAccess`), no `any`, no unexplained `!`.
 7. **Errors:** request paths throw `AppError` (`apps/server/src/http/errors.ts`) only, and responses always use the shared `{ error: { code, message, requestId } }` shape.
-8. Keep files small with clear names. Comments explain _why_.
+8. Keep files small with clear names. **No comments in code** (names and types carry the meaning); explanations live in README.md and docs/
 9. **SQL:** use the Drizzle builder. Use the `sql` tag only in repositories and `src/db` (for `now()`, intervals, partial-index predicates, functions), and always interpolate values with `${}`. `sql.raw` is never allowed. Shared expressions live in `src/db/sql.ts` (e.g. `dbNow()`). ESLint enforces all of this.
 10. **Ownership:** every repository function that reads conversations, messages or runs takes `userId` and filters by it. Another user's resource returns 404.
 11. After every phase, run lint, typecheck and tests, and review generated code for duplication and fit.

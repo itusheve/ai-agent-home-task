@@ -1,7 +1,6 @@
 import { type ErrorCode, errorResponseSchema } from '@app/shared';
 import type { z } from 'zod';
 
-/** Every failed API call surfaces as this, so UI code handles one error type. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -28,7 +27,6 @@ async function toApiError(response: Response): Promise<ApiError> {
   if (parsed.success) {
     return new ApiError(response.status, parsed.data.error.code, parsed.data.error.message);
   }
-  // Not our error shape (e.g. a proxy error page while an instance restarts).
   return new ApiError(
     response.status,
     'INTERNAL_ERROR',
@@ -36,7 +34,6 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-/** The single fetch wrapper: relative URLs (any instance/port), cookies, typed parsing, typed errors. */
 export async function apiFetch<T>(
   path: string,
   { method = 'GET', body, headers = {}, schema }: ApiFetchOptions<T>,

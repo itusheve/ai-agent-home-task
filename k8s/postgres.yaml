@@ -1,5 +1,3 @@
-# In-cluster Postgres for the local/demo setup only. Production would use managed Postgres
-# (RDS / Cloud SQL) with backups and point-in-time recovery; see docs/production-notes.md.
 apiVersion: v1
 kind: Service
 metadata:
@@ -32,7 +30,7 @@ spec:
         app: postgres
     spec:
       securityContext:
-        fsGroup: 70 # postgres user in the alpine image
+        fsGroup: 70
       containers:
         - name: postgres
           image: postgres:17-alpine

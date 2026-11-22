@@ -4,7 +4,6 @@ import type { Env } from '../config/env.ts';
 import type { SearchProvider } from './search/search-provider.ts';
 import { createTavilySearch } from './search/tavily.ts';
 
-/** External services the agent depends on. Built once here; tests inject doubles instead. */
 export interface Providers {
   model: LanguageModel;
   search: SearchProvider;

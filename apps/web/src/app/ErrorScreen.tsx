@@ -1,19 +1,25 @@
-import { FullScreenMessage } from '../components/FullScreenMessage.tsx';
+import { CenteredMessage } from '../components/CenteredMessage.tsx';
 
-/** Last-resort boundary for unexpected render errors (wired as the router's errorElement). */
 export function ErrorScreen() {
   return (
-    <FullScreenMessage>
-      <p>Something went wrong.</p>
-      <button
-        type="button"
-        className="mt-3 underline"
-        onClick={() => {
+    <CenteredMessage
+      fullScreen
+      action={{
+        label: 'Reload',
+        onClick: () => {
           window.location.reload();
-        }}
-      >
-        Reload
-      </button>
-    </FullScreenMessage>
+        },
+      }}
+    >
+      Something went wrong.
+    </CenteredMessage>
+  );
+}
+
+export function NotFoundScreen() {
+  return (
+    <CenteredMessage fullScreen action={{ label: 'Go to your chats', to: '/' }}>
+      Page not found.
+    </CenteredMessage>
   );
 }

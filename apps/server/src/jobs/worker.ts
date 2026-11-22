@@ -15,12 +15,10 @@ interface WorkerOptions {
   limits: AgentLimits;
   schedulingPolicy: SchedulingPolicy;
   reaper: ReaperOptions;
-  /** How often idle workers check for due jobs. Only wakes the poller; never the source of truth. */
   pollingIntervalSeconds: number;
   log: Logger;
 }
 
-/** Starts consuming agent runs plus the reaper. Safe to run in any number of processes at once. */
 export async function startWorker({
   queue,
   database,

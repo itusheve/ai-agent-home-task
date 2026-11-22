@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { createUser, parseSubmitted, type TestUser, waitForFinishedRun } from './helpers/api.ts';
 import { callTool, fakeSearch, say, scriptedModel } from './helpers/fakes.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 describe('agent with web search', () => {
   const search = fakeSearch([
@@ -23,15 +23,11 @@ describe('agent with web search', () => {
     ],
     { title: 'NVIDIA stock price' },
   );
-  let ctx: TestApp;
+  const ctx = useSuiteApp({ providers: { model, search } });
   let user: TestUser;
 
   beforeAll(async () => {
-    ctx = await createTestApp({ providers: { model, search } });
     user = await createUser(ctx.app);
-  });
-  afterAll(async () => {
-    await ctx.close();
   });
 
   it('searches the web and records a sourced answer in the conversation', async () => {
@@ -47,7 +43,6 @@ describe('agent with web search', () => {
     expect(answer).toMatchObject({
       role: 'assistant',
       content: 'NVIDIA (NVDA) is trading at **$181.20** [1], according to search results.',
-      // Numbered like the model's [n] citations; non-http(s) results are dropped.
       sources: [{ title: 'NVIDIA stock quote', url: 'https://finance.example.com/nvda' }],
     });
     expect(answer?.agentRunId).toBe(detail.runs.at(-1)?.id);

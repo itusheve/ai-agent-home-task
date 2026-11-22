@@ -14,7 +14,6 @@ export function useMe() {
   });
 }
 
-/** Join (which also signs in) or log in; both refresh the cached current user on success. */
 export function useCredentialsMutation(mode: 'join' | 'login') {
   const queryClient = useQueryClient();
   return useMutation({
@@ -22,7 +21,6 @@ export function useCredentialsMutation(mode: 'join' | 'login') {
       mode === 'join'
         ? apiFetch('/api/auth/sign-up/email', {
             method: 'POST',
-            // Better Auth requires a display name; the app identifies users by email only.
             body: { ...credentials, name: credentials.email },
             schema: ignoreBody,
           })
@@ -40,7 +38,6 @@ export function useLogout() {
   return useMutation({
     mutationFn: () =>
       apiFetch('/api/auth/sign-out', { method: 'POST', body: {}, schema: ignoreBody }),
-    // Drop every cached user-specific response, even if the request failed.
     onSettled: () => {
       queryClient.clear();
     },

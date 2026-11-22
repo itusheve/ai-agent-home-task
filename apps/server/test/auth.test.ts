@@ -1,25 +1,13 @@
-import { errorResponseSchema, meResponseSchema } from '@app/shared';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import type { LightMyRequestResponse } from 'fastify';
+import { meResponseSchema } from '@app/shared';
+import { describe, expect, it } from '@jest/globals';
+import { expectError } from './helpers/api.ts';
 import { join, joinAndGetCookie, login, logout, sessionCookie } from './helpers/auth.ts';
-import { createTestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 const PASSWORD = 'correct-horse-battery';
 
-function expectError(response: LightMyRequestResponse, status: number, code: string) {
-  expect(response.statusCode).toBe(status);
-  expect(errorResponseSchema.parse(response.json()).error.code).toBe(code);
-}
-
 describe('authentication', () => {
-  let ctx: Awaited<ReturnType<typeof createTestApp>>;
-
-  beforeAll(async () => {
-    ctx = await createTestApp();
-  });
-  afterAll(async () => {
-    await ctx.close();
-  });
+  const ctx = useSuiteApp();
 
   const me = (cookie?: string) =>
     ctx.app.inject({ method: 'GET', url: '/api/me', headers: cookie ? { cookie } : {} });
@@ -32,11 +20,9 @@ describe('authentication', () => {
     const joinCookie = sessionCookie(joined);
     const meBody = (await me(joinCookie)).json<{ user: Record<string, unknown> }>();
     expect(meResponseSchema.parse(meBody).user.email).toBe('ada@example.com');
-    // The response schema exposes only these fields, whatever else the session user carries.
     expect(Object.keys(meBody.user).sort()).toEqual(['email', 'id']);
 
     expect((await logout(ctx.app, joinCookie)).statusCode).toBe(200);
-    // The old session is revoked server-side, not just cleared in the browser.
     expectError(await me(joinCookie), 401, 'UNAUTHENTICATED');
 
     const loggedIn = await login(ctx.app, credentials);

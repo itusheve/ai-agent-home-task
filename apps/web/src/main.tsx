@@ -7,8 +7,6 @@ import { router } from './app/router.tsx';
 import { isAuthPath, loginPathFor } from './features/auth/redirect.ts';
 import './index.css';
 
-// Session missing/expired anywhere in the app: drop cached user data and go to login,
-// remembering where the user was.
 const queryClient = createQueryClient(() => {
   queryClient.clear();
   const { pathname, search } = router.state.location;

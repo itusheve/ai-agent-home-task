@@ -10,7 +10,6 @@ export function withDatabaseName(url: string, database: string): string {
   return parsed.toString();
 }
 
-/** Creates a fresh, already-migrated database for one test file and returns its URL. */
 export async function createTestDatabase(): Promise<string> {
   const adminUrl = process.env[TEST_ADMIN_URL_ENV];
   if (!adminUrl)
@@ -20,7 +19,6 @@ export async function createTestDatabase(): Promise<string> {
   const client = new pg.Client({ connectionString: adminUrl });
   await client.connect();
   try {
-    // DDL can't be parameterized; both names are generated here, never external input.
     await client.query(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE_DB}`);
   } finally {
     await client.end();

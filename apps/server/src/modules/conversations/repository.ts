@@ -31,7 +31,6 @@ export async function insertConversation(db: Db, userId: string): Promise<Conver
   return row;
 }
 
-/** Moves the conversation to the top of the sidebar. Undefined if it isn't this user's. */
 export async function touchConversation(
   db: Db,
   userId: string,
@@ -45,7 +44,6 @@ export async function touchConversation(
   return row;
 }
 
-/** Sets the AI title once; a no-op if a title already exists. */
 export async function setTitleIfMissing(
   db: Db,
   userId: string,

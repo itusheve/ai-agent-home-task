@@ -3,8 +3,6 @@ import type { MessageRow } from '../messages/repository.ts';
 import type { RunRow } from '../runs/repository.ts';
 import type { ConversationRow } from './repository.ts';
 
-// DB rows -> API DTOs (shared schemas). Dates cross the wire as ISO strings.
-
 const iso = (date: Date) => date.toISOString();
 const isoOrNull = (date: Date | null) => (date ? date.toISOString() : null);
 

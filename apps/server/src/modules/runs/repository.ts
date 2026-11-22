@@ -23,7 +23,6 @@ export async function findRun(db: Db, userId: string, runId: string): Promise<Ru
   return row;
 }
 
-/** A run triggered by a user message, queued to start immediately. */
 export async function insertQueuedRun(
   db: Db,
   values: { userId: string; conversationId: string; timezone: string },
@@ -36,11 +35,6 @@ export async function insertQueuedRun(
   return row;
 }
 
-// --- Worker-side state transitions -------------------------------------------------------
-// Called by the job worker for a runId from the queue. Each transition is a conditional
-// UPDATE (compare-and-set), so concurrent or duplicate deliveries cannot both win.
-
-/** Atomically claims a due run. Undefined if another worker claimed it or it already ended. */
 export async function claimRun(db: Db, runId: string): Promise<RunRow | undefined> {
   const [row] = await db
     .update(agentRuns)
@@ -56,7 +50,6 @@ export async function claimRun(db: Db, runId: string): Promise<RunRow | undefine
   return row;
 }
 
-/** Marks a running run as succeeded. False if it is no longer running (e.g. it was reaped). */
 export async function markRunSucceeded(db: Db, runId: string): Promise<boolean> {
   const rows = await db
     .update(agentRuns)
@@ -82,7 +75,6 @@ export async function markRunFailed(
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, 'running')));
 }
 
-/** A one-time run created by the schedule_action tool, due at `runAt`. */
 export async function insertScheduledRun(
   db: Db,
   values: {
@@ -102,9 +94,6 @@ export async function insertScheduledRun(
   return row;
 }
 
-// --- Reaper ------------------------------------------------------------------------------
-
-/** Fails runs stuck in `running` past their lease (their worker died). Returns their ids. */
 export async function interruptStaleRuns(
   db: Db,
   leaseMs: number,
@@ -123,7 +112,6 @@ export async function interruptStaleRuns(
   return rows.map((row) => row.id);
 }
 
-/** Runs that were due more than `graceMs` ago but never claimed (e.g. their job was lost). */
 export async function listOverdueRunIds(db: Db, graceMs: number, limit = 100): Promise<string[]> {
   const rows = await db
     .select({ id: agentRuns.id })

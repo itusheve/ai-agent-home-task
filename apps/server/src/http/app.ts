@@ -21,9 +21,7 @@ export interface AppDeps {
   env: Env;
   database: Database;
   queue: Queue;
-  /** Shared with the worker; typed as Fastify's base logger so route types stay default. */
   log: FastifyBaseLogger;
-  /** Flipped by graceful shutdown so load balancers stop routing here before the server closes. */
   readiness?: Readiness;
 }
 
@@ -38,7 +36,6 @@ export async function buildApp({
     loggerInstance: log,
     bodyLimit: 64 * 1024,
     requestTimeout: 30_000,
-    // Our own ids (not client-supplied): logged on every line and returned as x-request-id.
     genReqId: () => randomUUID(),
     requestIdHeader: false,
     trustProxy: env.TRUST_PROXY,

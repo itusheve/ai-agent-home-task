@@ -37,7 +37,6 @@ export interface Submitted {
 }
 
 export function createConversationsService({ db, pool }: Database, queue: Queue) {
-  /** The result of an earlier request with the same Idempotency-Key, if there was one. */
   async function findPrevious(
     userId: string,
     idempotencyKey: string,
@@ -55,11 +54,6 @@ export function createConversationsService({ db, pool }: Database, queue: Queue)
     return { conversation, message, run };
   }
 
-  /**
-   * Stores a user message, its queued run and the run's job in one transaction. `resolveConversation` creates
-   * or claims the target conversation inside that transaction. Retries with the same key return
-   * the original result; a second active run in the conversation is rejected by a unique index.
-   */
   async function submit(
     userId: string,
     input: SubmitInput,
@@ -87,15 +81,11 @@ export function createConversationsService({ db, pool }: Database, queue: Queue)
           content: input.content,
           clientRequestId: idempotencyKey ?? null,
         });
-        // Same transaction: a run can never exist without its job, or a job without its run.
         await enqueueAgentRun(queue, run.id, { tx: tx.sql });
         return { conversation, message, run };
       });
     } catch (error) {
       const activeRunExists = isUniqueViolation(error, ONE_ACTIVE_USER_RUN_INDEX);
-      // A concurrent duplicate of this request may have won the race. Its run blocks ours
-      // (active-run index) before our message reaches the idempotency index, so check both.
-      // Postgres reports the violation only after the winner commits, so its rows are visible.
       if (
         idempotencyKey &&
         (activeRunExists || isUniqueViolation(error, MESSAGE_IDEMPOTENCY_INDEX))
@@ -111,10 +101,6 @@ export function createConversationsService({ db, pool }: Database, queue: Queue)
   return {
     list: (userId: string) => listConversations(db, userId),
 
-    /**
-     * One snapshot, so a run that completes mid-read can't appear "succeeded" without its answer
-     * (or the answer without the run).
-     */
     get: (userId: string, conversationId: string) =>
       withTx(
         pool,

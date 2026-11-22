@@ -13,7 +13,6 @@ interface AuthFormProps {
   footer: ReactNode;
 }
 
-/** Shared by the join and login pages: same fields, same validation schema as the server. */
 export function AuthForm({ mode, title, submitLabel, footer }: AuthFormProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

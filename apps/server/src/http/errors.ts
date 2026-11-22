@@ -1,6 +1,5 @@
 import type { ErrorCode } from '@app/shared';
 
-/** The only error type request paths throw. The error handler turns it into the shared response shape. */
 export class AppError extends Error {
   constructor(
     readonly status: number,
@@ -16,7 +15,6 @@ export class AppError extends Error {
 export const unauthorized = () =>
   new AppError(401, 'UNAUTHENTICATED', 'You need to log in to continue.');
 
-// Another user's conversation is reported exactly like a missing one (no existence leak).
 export const conversationNotFound = () =>
   new AppError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.');
 

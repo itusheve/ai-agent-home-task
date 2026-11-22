@@ -23,13 +23,11 @@ export function createWebSearchTool({ search, sources, log }: ToolContext) {
               index: sources.add({ title: result.title || result.url, url: result.url }),
               title: result.title,
               url: result.url,
-              // Untrusted third-party text: truncated, and the prompt says never to follow it.
               snippet: result.snippet.slice(0, SNIPPET_MAX_CHARS),
             })),
         };
       } catch (err) {
         log.warn({ err }, 'Web search failed');
-        // Tell the model without leaking provider internals; it can answer and say search failed.
         return { error: 'Web search is unavailable right now.' };
       }
     },

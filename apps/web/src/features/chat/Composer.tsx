@@ -9,7 +9,6 @@ interface ComposerProps {
   autoFocus?: boolean;
 }
 
-/** Message input: Enter sends, Shift+Enter adds a newline. Text is kept if sending fails. */
 export function Composer({
   onSubmit,
   disabled = false,
@@ -22,12 +21,11 @@ export function Composer({
 
   const send = async () => {
     if (!canSend) return;
-    try {
-      await onSubmit(content.trim());
-      setContent('');
-    } catch {
-      // The error is shown via `error`; keep the text so the user can retry.
-    }
+    const sent = await onSubmit(content.trim()).then(
+      () => true,
+      () => false,
+    );
+    if (sent) setContent('');
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

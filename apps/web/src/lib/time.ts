@@ -1,5 +1,3 @@
-// The one place timestamps are formatted for display, in the browser's own time zone.
-
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -8,7 +6,6 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
 
 const isToday = (date: Date) => date.toDateString() === new Date().toDateString();
 
-/** "14:05" today, otherwise "Nov 23, 2026, 14:05". */
 export function formatWhen(iso: string): string {
   const date = new Date(iso);
   return isToday(date) ? timeFormat.format(date) : dateTimeFormat.format(date);
@@ -16,7 +13,6 @@ export function formatWhen(iso: string): string {
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
-/** "in 2 minutes", "in 30 seconds", "now". */
 export function fromNow(iso: string): string {
   const seconds = Math.round((Date.parse(iso) - Date.now()) / 1000);
   if (seconds <= 0) return 'now';

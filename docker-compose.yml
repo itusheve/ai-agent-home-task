@@ -5,7 +5,6 @@ services:
       POSTGRES_USER: agent
       POSTGRES_PASSWORD: agent
       POSTGRES_DB: agent
-    # Non-default host port so an existing local Postgres on 5432 doesn't clash.
     ports:
       - '${POSTGRES_PORT:-54329}:5432'
     volumes:
