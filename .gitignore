@@ -2,12 +2,19 @@ node_modules/
 dist/
 coverage/
 *.log
+*.tsbuildinfo
 .DS_Store
+.idea/
+.vscode/
 
 .env
 .env.local
 .env.*.local
 
-.claude/settings.local.json
-
 package-lock.json
+yarn.lock
+
+.claude/
+PLAN.md
+CLAUDE.md
+docs/
