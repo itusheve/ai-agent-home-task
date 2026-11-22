@@ -1,0 +1,31 @@
+{
+  "name": "ai-agent-home-task",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "pnpm infra:up && pnpm db:migrate && pnpm --filter @app/web build && pnpm --filter @app/server start",
+    "dev": "pnpm infra:up && pnpm db:migrate && pnpm --parallel --filter @app/server --filter @app/web dev",
+    "infra:up": "node scripts/check-docker.mjs && docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:migrate": "pnpm --filter @app/server db:migrate",
+    "db:generate": "pnpm --filter @app/server db:generate",
+    "test": "pnpm --filter @app/server test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && prettier --check . && knip",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "knip": "6.47.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0"
+  }
+}
