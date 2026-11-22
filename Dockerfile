@@ -34,7 +34,7 @@ COPY --from=build /app/apps/web/dist apps/web/dist
 FROM node:${NODE_VERSION}-slim AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
-    # tsx runs the TypeScript sources directly; no on-disk cache (read-only root filesystem).
+    # tsx transpiles the TypeScript sources at load time; no on-disk cache (read-only root fs).
     TSX_DISABLE_CACHE=1
 WORKDIR /app
 COPY --from=server --chown=root:root /app /app
@@ -42,5 +42,7 @@ COPY --from=server --chown=root:root /app /app
 USER node
 EXPOSE 3000
 WORKDIR /app/apps/server
-ENTRYPOINT ["node", "node_modules/tsx/dist/cli.mjs"]
+# tsx as a loader, not its CLI: Node itself is PID 1 and receives SIGTERM directly, so graceful
+# shutdown runs (the CLI would run the app as a child process behind a signal-relaying wrapper).
+ENTRYPOINT ["node", "--import", "tsx"]
 CMD ["src/main.ts"]
