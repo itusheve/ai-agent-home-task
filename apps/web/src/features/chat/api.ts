@@ -4,6 +4,7 @@ import {
   conversationListResponseSchema,
   IDEMPOTENCY_HEADER,
   isActiveRunStatus,
+  isFinishedRunStatus,
   submittedMessageResponseSchema,
 } from '@app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -53,9 +54,7 @@ export function useConversation(conversationId: string) {
 
 export function useRefreshListWhenRunsFinish(detail: ConversationDetail | undefined) {
   const queryClient = useQueryClient();
-  const finishedCount = detail?.runs.filter(
-    (run) => run.status === 'succeeded' || run.status === 'failed',
-  ).length;
+  const finishedCount = detail?.runs.filter((run) => isFinishedRunStatus(run.status)).length;
   useEffect(() => {
     if (finishedCount !== undefined) {
       void queryClient.invalidateQueries({ queryKey: conversationKeys.list });

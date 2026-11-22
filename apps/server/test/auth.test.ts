@@ -1,25 +1,13 @@
-import { errorResponseSchema, meResponseSchema } from '@app/shared';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import type { LightMyRequestResponse } from 'fastify';
+import { meResponseSchema } from '@app/shared';
+import { describe, expect, it } from '@jest/globals';
+import { expectError } from './helpers/api.ts';
 import { join, joinAndGetCookie, login, logout, sessionCookie } from './helpers/auth.ts';
-import { createTestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 const PASSWORD = 'correct-horse-battery';
 
-function expectError(response: LightMyRequestResponse, status: number, code: string) {
-  expect(response.statusCode).toBe(status);
-  expect(errorResponseSchema.parse(response.json()).error.code).toBe(code);
-}
-
 describe('authentication', () => {
-  let ctx: Awaited<ReturnType<typeof createTestApp>>;
-
-  beforeAll(async () => {
-    ctx = await createTestApp();
-  });
-  afterAll(async () => {
-    await ctx.close();
-  });
+  const ctx = useSuiteApp();
 
   const me = (cookie?: string) =>
     ctx.app.inject({ method: 'GET', url: '/api/me', headers: cookie ? { cookie } : {} });

@@ -2,20 +2,16 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { errorResponseSchema } from '@app/shared';
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { createUser, expectError } from './helpers/api.ts';
 import { login } from './helpers/auth.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { useAppsPerTest } from './helpers/hooks.ts';
 
 describe('production hardening', () => {
-  let ctx: TestApp | undefined;
-  afterEach(async () => {
-    await ctx?.close();
-    ctx = undefined;
-  });
+  const startApp = useAppsPerTest();
 
   it('sends security headers with a strict Content-Security-Policy', async () => {
-    ctx = await createTestApp();
+    const ctx = await startApp();
     const res = await ctx.app.inject({ method: 'GET', url: '/healthz' });
 
     const csp = String(res.headers['content-security-policy']);
@@ -29,7 +25,7 @@ describe('production hardening', () => {
   });
 
   it('returns a request id header that matches the id in error responses', async () => {
-    ctx = await createTestApp();
+    const ctx = await startApp();
     const res = await ctx.app.inject({ method: 'GET', url: '/api/nope' });
 
     const requestId = res.headers['x-request-id'];
@@ -38,7 +34,7 @@ describe('production hardening', () => {
   });
 
   it('rate-limits auth attempts per client with 429 and Retry-After', async () => {
-    ctx = await createTestApp({ env: { RATE_LIMIT_AUTH_PER_MINUTE: '3' } });
+    const ctx = await startApp({ env: { RATE_LIMIT_AUTH_PER_MINUTE: '3' } });
     const credentials = { email: 'nobody@example.com', password: 'wrong-password' };
 
     for (let i = 0; i < 3; i += 1) {
@@ -51,7 +47,7 @@ describe('production hardening', () => {
   });
 
   it('rate-limits work-creating writes per user, not globally', async () => {
-    ctx = await createTestApp({ env: { RATE_LIMIT_WRITES_PER_MINUTE: '2' } });
+    const ctx = await startApp({ env: { RATE_LIMIT_WRITES_PER_MINUTE: '2' } });
     const alice = await createUser(ctx.app);
     const bob = await createUser(ctx.app);
 
@@ -62,7 +58,7 @@ describe('production hardening', () => {
   });
 
   it('reports not-ready while draining for shutdown', async () => {
-    ctx = await createTestApp();
+    const ctx = await startApp();
     ctx.readiness.draining = true;
 
     expectError(
@@ -78,7 +74,7 @@ describe('production hardening', () => {
     mkdirSync(path.join(dist, 'assets'));
     writeFileSync(path.join(dist, 'index.html'), '<!doctype html><div id="root"></div>');
     writeFileSync(path.join(dist, 'assets', 'index-abc123.js'), 'console.log(1)');
-    ctx = await createTestApp({ env: { WEB_DIST_DIR: dist } });
+    const ctx = await startApp({ env: { WEB_DIST_DIR: dist } });
 
     const asset = await ctx.app.inject({ method: 'GET', url: '/assets/index-abc123.js' });
     const deepLink = await ctx.app.inject({ method: 'GET', url: '/c/some-conversation' });

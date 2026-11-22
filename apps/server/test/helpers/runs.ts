@@ -2,7 +2,9 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../src/db/client.ts';
 import { agentRuns, messages } from '../../src/db/schema/index.ts';
 import { createScheduler } from '../../src/modules/runs/scheduler.ts';
+import type { RunStatus } from '@app/shared';
 import { createUser, parseSubmitted } from './api.ts';
+import { waitFor } from './fakes.ts';
 import type { TestApp } from './test-app.ts';
 
 export async function readRun(db: Db, runId: string) {
@@ -42,4 +44,6 @@ export async function createScheduledRun(app: TestApp, runAt: Date) {
   return { user, conversationId, childId: child.id };
 }
 
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export function waitForRunStatus(db: Db, runId: string, status: RunStatus) {
+  return waitFor(async () => ((await readRun(db, runId)).status === status ? true : undefined));
+}

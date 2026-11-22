@@ -1,5 +1,7 @@
 import {
+  type ConversationDetail,
   conversationDetailResponseSchema,
+  isFinishedRunStatus,
   errorResponseSchema,
   submittedMessageResponseSchema,
 } from '@app/shared';
@@ -65,10 +67,20 @@ export function expectError(response: LightMyRequestResponse, status: number, co
   expect(errorResponseSchema.parse(response.json()).error.code).toBe(code);
 }
 
-export function waitForFinishedRun(user: TestUser, conversationId: string) {
+export function waitForConversation(
+  user: TestUser,
+  conversationId: string,
+  isReady: (detail: ConversationDetail) => boolean,
+) {
   return waitFor(async () => {
     const detail = parseDetail(await user.getConversation(conversationId));
+    return isReady(detail) ? detail : undefined;
+  });
+}
+
+export function waitForFinishedRun(user: TestUser, conversationId: string) {
+  return waitForConversation(user, conversationId, (detail) => {
     const run = detail.runs.at(-1);
-    return run && (run.status === 'succeeded' || run.status === 'failed') ? detail : undefined;
+    return run !== undefined && isFinishedRunStatus(run.status);
   });
 }

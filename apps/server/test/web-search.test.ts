@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { createUser, parseSubmitted, type TestUser, waitForFinishedRun } from './helpers/api.ts';
 import { callTool, fakeSearch, say, scriptedModel } from './helpers/fakes.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 describe('agent with web search', () => {
   const search = fakeSearch([
@@ -23,15 +23,11 @@ describe('agent with web search', () => {
     ],
     { title: 'NVIDIA stock price' },
   );
-  let ctx: TestApp;
+  const ctx = useSuiteApp({ providers: { model, search } });
   let user: TestUser;
 
   beforeAll(async () => {
-    ctx = await createTestApp({ providers: { model, search } });
     user = await createUser(ctx.app);
-  });
-  afterAll(async () => {
-    await ctx.close();
   });
 
   it('searches the web and records a sourced answer in the conversation', async () => {

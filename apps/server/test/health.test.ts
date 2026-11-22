@@ -1,16 +1,9 @@
 import { errorResponseSchema } from '@app/shared';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { createTestApp } from './helpers/test-app.ts';
+import { describe, expect, it } from '@jest/globals';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 describe('health and error shape', () => {
-  let ctx: Awaited<ReturnType<typeof createTestApp>>;
-
-  beforeAll(async () => {
-    ctx = await createTestApp();
-  });
-  afterAll(async () => {
-    await ctx.close();
-  });
+  const ctx = useSuiteApp();
 
   it('reports liveness and readiness when the database is reachable', async () => {
     const live = await ctx.app.inject({ method: 'GET', url: '/healthz' });

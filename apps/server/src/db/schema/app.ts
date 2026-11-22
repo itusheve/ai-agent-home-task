@@ -34,13 +34,16 @@ export const conversations = pgTable(
   (t) => [index('conversations_user_updated_idx').on(t.userId, t.updatedAt.desc())],
 );
 
+const conversationId = () =>
+  uuid('conversation_id')
+    .notNull()
+    .references(() => conversations.id, { onDelete: 'cascade' });
+
 export const agentRuns = pgTable(
   'agent_runs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    conversationId: uuid('conversation_id')
-      .notNull()
-      .references(() => conversations.id, { onDelete: 'cascade' }),
+    conversationId: conversationId(),
     userId: userId(),
     trigger: runTrigger('trigger').notNull(),
     parentRunId: uuid('parent_run_id'),
@@ -67,9 +70,7 @@ export const messages = pgTable(
   'messages',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    conversationId: uuid('conversation_id')
-      .notNull()
-      .references(() => conversations.id, { onDelete: 'cascade' }),
+    conversationId: conversationId(),
     userId: userId(),
     role: messageRole('role').notNull(),
     content: text('content').notNull(),

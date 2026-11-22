@@ -1,27 +1,18 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { eq, sql } from 'drizzle-orm';
 import { agentRuns } from '../src/db/schema/index.ts';
 import { parseDetail } from './helpers/api.ts';
-import { fakeSearch, say, scriptedModel, waitFor } from './helpers/fakes.ts';
+import { fakeSearch, say, scriptedModel, sleep, waitFor } from './helpers/fakes.ts';
 import {
   countResults,
   createQueuedRun,
   createScheduledRun,
-  readRun,
-  sleep,
+  waitForRunStatus,
 } from './helpers/runs.ts';
-import { createTestApp, type TestApp } from './helpers/test-app.ts';
+import { useAppsPerTest } from './helpers/hooks.ts';
 
 describe('recovery after a restart', () => {
-  const instances: TestApp[] = [];
-  const startInstance = async (options: Parameters<typeof createTestApp>[0]) => {
-    const instance = await createTestApp(options);
-    instances.push(instance);
-    return instance;
-  };
-  afterEach(async () => {
-    await Promise.all(instances.splice(0).map((instance) => instance.close()));
-  });
+  const startInstance = useAppsPerTest();
 
   const workerProviders = () => {
     const scripted = scriptedModel([say('NVIDIA is trending up.')]);
@@ -38,9 +29,7 @@ describe('recovery after a restart', () => {
 
     const { scripted, providers } = workerProviders();
     const after = await startInstance({ databaseUrl, providers });
-    await waitFor(async () =>
-      (await readRun(after.database.db, childId)).status === 'succeeded' ? true : undefined,
-    );
+    await waitForRunStatus(after.database.db, childId, 'succeeded');
 
     await sleep(1500);
     expect(await countResults(after.database.db, childId)).toBe(1);
@@ -57,9 +46,7 @@ describe('recovery after a restart', () => {
 
     const { providers } = workerProviders();
     const after = await startInstance({ databaseUrl, providers, reaper: { overdueGraceMs: 0 } });
-    await waitFor(async () =>
-      (await readRun(after.database.db, childId)).status === 'succeeded' ? true : undefined,
-    );
+    await waitForRunStatus(after.database.db, childId, 'succeeded');
     expect(await countResults(after.database.db, childId)).toBe(1);
   });
 

@@ -70,6 +70,8 @@ export function fakeSearch(results: SearchResult[] | Error) {
   return { search } satisfies SearchProvider;
 }
 
+export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function waitFor<T>(
   check: () => Promise<T | undefined>,
   { timeoutMs = 10_000, intervalMs = 100 } = {},

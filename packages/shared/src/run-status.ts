@@ -19,3 +19,6 @@ export const RUN_ERROR_CODES = [
   'INTERRUPTED',
 ] as const;
 export type RunErrorCode = (typeof RUN_ERROR_CODES)[number];
+
+export const isFinishedRunStatus = (status: RunStatus) =>
+  status === 'succeeded' || status === 'failed';

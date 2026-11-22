@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
 import { isApiError } from '../../api/client.ts';
-import { FullScreenMessage } from '../../components/FullScreenMessage.tsx';
+import { CenteredMessage } from '../../components/CenteredMessage.tsx';
 import { useMe } from './api.ts';
 
 export function RequireAuth() {
@@ -8,14 +8,11 @@ export function RequireAuth() {
 
   if (me.isSuccess) return <Outlet />;
   if (me.isPending || isApiError(me.error, 'UNAUTHENTICATED')) {
-    return <FullScreenMessage>Loading…</FullScreenMessage>;
+    return <CenteredMessage fullScreen>Loading…</CenteredMessage>;
   }
   return (
-    <FullScreenMessage>
-      <p>{me.error.message}</p>
-      <button type="button" className="mt-3 underline" onClick={() => void me.refetch()}>
-        Retry
-      </button>
-    </FullScreenMessage>
+    <CenteredMessage fullScreen action={{ label: 'Retry', onClick: () => void me.refetch() }}>
+      {me.error.message}
+    </CenteredMessage>
   );
 }

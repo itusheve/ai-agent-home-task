@@ -1,5 +1,5 @@
 import { conversationListResponseSchema } from '@app/shared';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import {
   createUser,
   expectError,
@@ -7,18 +7,14 @@ import {
   parseSubmitted,
   type TestUser,
 } from './helpers/api.ts';
-import { createTestApp } from './helpers/test-app.ts';
+import { useSuiteApp } from './helpers/hooks.ts';
 
 describe('conversations and messages', () => {
-  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  const ctx = useSuiteApp();
   let user: TestUser;
 
   beforeAll(async () => {
-    ctx = await createTestApp();
     user = await createUser(ctx.app);
-  });
-  afterAll(async () => {
-    await ctx.close();
   });
 
   const finishRun = (runId: string) =>

@@ -1,7 +1,8 @@
 import { isActiveRunStatus } from '@app/shared';
 import { useEffect, useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { isApiError } from '../../api/client.ts';
+import { CenteredMessage } from '../../components/CenteredMessage.tsx';
 import { useConversation, useRefreshListWhenRunsFinish, useSubmitMessage } from './api.ts';
 import { Composer } from './Composer.tsx';
 import { MessageBubble } from './MessageBubble.tsx';
@@ -34,22 +35,16 @@ function Conversation({ conversationId }: { conversationId: string }) {
     isApiError(conversation.error, 'VALIDATION_ERROR')
   ) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-gray-600">
-        <p>Conversation not found.</p>
-        <Link to="/" className="font-medium text-gray-900 underline">
-          Start a new chat
-        </Link>
-      </div>
+      <CenteredMessage action={{ label: 'Start a new chat', to: '/' }}>
+        Conversation not found.
+      </CenteredMessage>
     );
   }
   if (conversation.isError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-gray-600">
-        <p>{conversation.error.message}</p>
-        <button type="button" className="underline" onClick={() => void conversation.refetch()}>
-          Retry
-        </button>
-      </div>
+      <CenteredMessage action={{ label: 'Retry', onClick: () => void conversation.refetch() }}>
+        {conversation.error.message}
+      </CenteredMessage>
     );
   }
 

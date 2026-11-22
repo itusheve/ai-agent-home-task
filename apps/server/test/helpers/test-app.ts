@@ -16,7 +16,7 @@ import { createTestDatabase } from './test-database.ts';
 export const TEST_APP_URL = 'http://localhost:3000';
 export const TEST_AGENT_TIMEOUT_MS = 10_000;
 
-interface TestAppOptions {
+export interface TestAppOptions {
   env?: Record<string, string>;
   databaseUrl?: string;
   providers?: Providers;
@@ -57,6 +57,7 @@ export async function createTestApp(options: TestAppOptions = {}) {
     });
   }
   const readiness = { draining: false };
+  let closed = false;
   const app = await buildApp({ env, database, queue, log, readiness });
 
   return {
@@ -66,6 +67,8 @@ export async function createTestApp(options: TestAppOptions = {}) {
     queue,
     readiness,
     async close() {
+      if (closed) return;
+      closed = true;
       await app.close();
       await queue.stop({ graceful: false, close: true });
       await database.pool.end().catch(() => undefined);
